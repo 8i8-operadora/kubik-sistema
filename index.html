@@ -3683,7 +3683,7 @@ async function renderVentasLinea(){
   const eb = (typeof EB==='function')?EB():{};
   const desde=yr+'-01-01', hasta=yr+'-12-31';
   const FUERA=['Libre','Bloqueado','Mantenimiento'];
-  main.innerHTML = '<div class="page-title">💵 Ventas por Línea de Negocio — '+(eb.nombre||'')+'</div><p style="color:var(--gris-t)">Cargando ingresos del año…</p>';
+  main.innerHTML = '<div class="card" style="background:#eff6ff;border-left:4px solid #2563eb;margin-bottom:10px"><b>ℹ️ Aviso:</b> Desde el 3 de diciembre de 2026, <b>Kunas</b> es la fuente oficial de ventas de Kubik. Esta vista del Sistema Operativo es historica / de referencia, no reemplaza a Kunas.</div><div class="page-title">💵 Ventas por Línea de Negocio — '+(eb.nombre||'')+'</div><p style="color:var(--gris-t)">Cargando ingresos del año…</p>';
   let rk={},ev={},mg={},co={},de={},tr={};
   try{
     [rk,ev,mg,co,de,tr] = await Promise.all([
@@ -4276,7 +4276,7 @@ async function renderDetalleVentas(){
   const eb = (typeof EB==='function')?EB():{};
   const vendibles = (eb.aptosBase||[]).filter(a => ((eb.noEntregados||[]).indexOf(a)<0));
   const vendSet = new Set(vendibles);
-  main.innerHTML = '<div class="page-title">📈 Detalle de Ventas</div><p style="color:var(--gris-t)">Cargando datos del rack…</p>';
+  main.innerHTML = '<div class="card" style="background:#eff6ff;border-left:4px solid #2563eb;margin-bottom:10px"><b>ℹ️ Aviso:</b> Desde el 3 de diciembre de 2026, <b>Kunas</b> es la fuente oficial de ventas de Kubik. Esta vista del Sistema Operativo es historica / de referencia, no reemplaza a Kunas.</div><div class="page-title">📈 Detalle de Ventas</div><p style="color:var(--gris-t)">Cargando datos del rack…</p>';
 
   const [rowsR, compSet] = await Promise.all([
     _rackRango('estado,tarifa,fecha,apto,reserva_id,huesped,canal', yr+'-01-01', yr+'-12-31'),
@@ -19608,7 +19608,7 @@ async function renderResumenVentas(){
   var p=mesSel.split('-'); var Y=+p[0], M=+p[1]; var dim=new Date(Y,M,0).getDate();
   var ini=mesSel+'-01', fin=mesSel+'-'+String(dim).padStart(2,'0');
   var _mn=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][M-1]; var _MN=_mn.charAt(0).toUpperCase()+_mn.slice(1);
-  document.getElementById('main-content').innerHTML='<div class="page-title">💵 Resumen de Ventas — '+_MN+' '+Y+'</div><p style="color:var(--gris-t)">Cargando…</p>';
+  document.getElementById('main-content').innerHTML='<div class="card" style="background:#eff6ff;border-left:4px solid #2563eb;margin-bottom:10px"><b>ℹ️ Aviso:</b> Desde el 3 de diciembre de 2026, <b>Kunas</b> es la fuente oficial de ventas de Kubik. Esta vista del Sistema Operativo es historica / de referencia, no reemplaza a Kunas.</div><div class="page-title">💵 Resumen de Ventas — '+_MN+' '+Y+'</div><p style="color:var(--gris-t)">Cargando…</p>';
   var edis=(EDIFICIO_ACTIVO==='kubik')?[{id:'kubik',nom:'Kubik Living 8i8'}]:[{id:'8010',nom:'8010 Urban Living'}]; var rows=[];
   for(var i=0;i<edis.length;i++){
     var e=edis[i];
