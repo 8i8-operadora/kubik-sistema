@@ -1377,6 +1377,7 @@ async function doLogout() {
   if (ll2 && LOGO_WHITE) ll2.src = LOGO_WHITE;
 }
 
+(function(){ function _pl(){ try{ var i=document.getElementById('login-logo-img'); if(i && LOGO_WHITE) i.src=LOGO_WHITE; }catch(e){} } _pl(); document.addEventListener('DOMContentLoaded',_pl); })();
 function showError(el, msg) { el.textContent = msg; el.classList.remove('hidden'); }
 
 // ═══════════════════════════════════════════════════════════
@@ -10000,7 +10001,7 @@ function generarConfirmacion(r) {
     <p><a href="mailto:${_email}" style="color:#333">${_email}</a></p>
   </div>
 
-  <div style="margin-top:18px;padding:10px 14px;background:#F5F3EE;border-left:3px solid ${_accent};font-size:11px;line-height:1.5"><strong>📋 Guía de Comportamiento:</strong> hace parte integral de esta confirmación de reserva. Consúltela en: <a href="https://ssariase-bit.github.io/8010-sistema/guia.pdf" style="color:#1F3864">ssariase-bit.github.io/8010-sistema/guia.pdf</a></div>
+  <div style="margin-top:18px;padding:10px 14px;background:#F5F3EE;border-left:3px solid ${_accent};font-size:11px;line-height:1.5"><strong>📋 Guía de Comportamiento:</strong> hace parte integral de esta confirmación de reserva. Consúltela en: <a href="https://8i8-operadora.github.io/kubik-sistema/guia.pdf" style="color:#1F3864">8i8-operadora.github.io/kubik-sistema/guia.pdf</a></div>
   <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:30px">
     <p class="codigo">${_razon} &nbsp;·&nbsp; NIT ${_nit}</p>
     <div class="logo-footer">
@@ -10013,7 +10014,7 @@ function generarConfirmacion(r) {
 </html>`;
 
   // Botones de acción encima del PDF
-  const guiaUrl = 'https://ssariase-bit.github.io/8010-sistema/guia.pdf';
+  const guiaUrl = 'https://8i8-operadora.github.io/kubik-sistema/guia.pdf';
   const _edN = (window.EB && EB().nombre) || '8010 Urban Living';
   const _esKLc = _edN.indexOf('8010') === -1;
   const _telC = normTel(r.tel);
@@ -24737,7 +24738,7 @@ function _encCfg(edi){ return ENCUESTA_CFG[edi] || ENCUESTA_CFG['8010']; }
 // (enlace directo del Perfil de Negocio, sin pasar por Canva). La encuesta interna queda como enlace secundario.
 // 8010: pendiente su enlace de reseñas de Google; mientras tanto sigue con la encuesta.
 const RESENA_CFG = {
-  'kubik': { url:'https://g.page/r/CRugcb1-O8gDEAE/review', img:'https://ssariase-bit.github.io/8010-sistema/resena_kubik.png' }
+  'kubik': { url:'https://g.page/r/CRugcb1-O8gDEAE/review', img:'https://8i8-operadora.github.io/kubik-sistema/resena_kubik.png' }
 };
 function _resCfg(edi){ return RESENA_CFG[edi] || null; }
 // v163 (Sol. Santiago 30-oct): idioma de la invitación según el teléfono del huésped (el administrador lo puede cambiar).
