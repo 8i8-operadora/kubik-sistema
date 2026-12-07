@@ -494,10 +494,13 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // ── Auto-actualización: si hay versión nueva publicada, recarga sola ──
-const APP_VERSION = '2026-12-06-cruce-kunas-8i8-v3';
+const APP_VERSION = '2026-12-06-logo-entrada-kubik-8i8-v4';
 // ── Registro de Cambios estructurales del SO (lo más reciente arriba) ──
 // Cada cambio estructural se documenta aquí: fecha, versión, qué cambió y a quién afecta.
 const CHANGELOG = [
+  { fecha:'2026-12-06', version:'2026-12-06-logo-entrada-kubik-8i8-v4', titulo:'Kubik: la pantalla de entrada mostraba el logo de 8010',
+    afecta:'Pantalla de entrada (login) y cierre de sesión, Kubik',
+    detalle:'Sol. Santiago 6-dic: al equipo de Kubik le aparecía 8010. La pantalla de entrada y la de cierre de sesión usaban LOGO_WHITE, que es el logo de 8010 Urban Living. Ahora usan el logo de Kubik Living 8i8 (EDIFICIOS.kubik.logo).' },
   { fecha:'2026-12-06', version:'2026-12-06-cruce-kunas-8i8-v3', titulo:'Kubik: casilla N° reserva Kunas y cruce de reservas SO con Kunas',
     afecta:'Nueva reserva (campo N° de reserva Kunas), detalle de reserva, Importar Kunas (cruce), tabla reservas columna num_kunas, Kubik',
     detalle:'Sol. Santiago 6-dic. Se crea la columna reservas.num_kunas. En la reserva se ve N° reserva SO (consecutivo), N° reserva Kunas y N° NewHotel o canal. En Importar Kunas se agrega un cruce de ensayo que no cambia reservas: por N° Kunas si ya existe, si no por apartamento (equivalencias de combinadas del SO), llegada con un día de tolerancia y nombre. Muestra las que cruzan, las dudosas, las de fechas o apartamento distintos, las canceladas en Kunas y las que están solo en uno de los dos. Un botón guarda el N° Kunas solo en las que cruzan con seguridad. Desde esta versión la numeración del SO de Kubik es 8i8-vN (v266 y v267 fueron las dos anteriores).' },
@@ -1388,10 +1391,11 @@ async function doLogout() {
   document.getElementById('app').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
   const ll2 = document.getElementById('login-logo-img');
-  if (ll2 && LOGO_WHITE) ll2.src = LOGO_WHITE;
+  if (ll2) ll2.src = window._logoLoginKubik();
 }
 
-(function(){ function _pl(){ try{ var i=document.getElementById('login-logo-img'); if(i && LOGO_WHITE) i.src=LOGO_WHITE; }catch(e){} } _pl(); document.addEventListener('DOMContentLoaded',_pl); })();
+window._logoLoginKubik=function(){ try{ return (EDIFICIOS&&EDIFICIOS.kubik&&EDIFICIOS.kubik.logo)||''; }catch(e){ return ''; } }; // 8i8-v4: la pantalla de entrada mostraba el logo de 8010
+(function(){ function _pl(){ try{ var i=document.getElementById('login-logo-img'); if(i) i.src=window._logoLoginKubik(); }catch(e){} } _pl(); document.addEventListener('DOMContentLoaded',_pl); })();
 function showError(el, msg) { el.textContent = msg; el.classList.remove('hidden'); }
 
 // ═══════════════════════════════════════════════════════════
@@ -1447,7 +1451,7 @@ function initApp() {
   // Fase 2.2: validar acceso al edificio activo y aplicar branding por edificio
   if (edificiosPermitidos().indexOf(EDIFICIO_ACTIVO) < 0) { setEdificioActivo(edificiosPermitidos()[0]); return; }
   const ll = document.getElementById('login-logo-img');
-  if (ll) ll.src = LOGO_WHITE;
+  if (ll) ll.src = window._logoLoginKubik();
   aplicarBrandingEdificio();
   renderSelectorEdificio();
   buildSidebar();
