@@ -494,10 +494,13 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // ── Auto-actualización: si hay versión nueva publicada, recarga sola ──
-const APP_VERSION = '2026-12-06-logo-entrada-kubik-8i8-v4';
+const APP_VERSION = '2026-12-07-kubik-independiente-8i8-v5';
 // ── Registro de Cambios estructurales del SO (lo más reciente arriba) ──
 // Cada cambio estructural se documenta aquí: fecha, versión, qué cambió y a quién afecta.
 const CHANGELOG = [
+  { fecha:'2026-12-07', version:'2026-12-07-kubik-independiente-8i8-v5', titulo:'Kubik independiente de 8010: correos, permisos, vigilante y respaldo propio',
+    afecta:'Listas de permisos (confidencial, horas extra, compras y financiero, visto bueno de reembolsos, reintegros), listas de correo de informes, directorio, vigilante diario, respaldo semanal, Kubik',
+    detalle:'Sol. Santiago 7-dic (auditoria completa): (1) las listas de permisos de Kubik ya no se mezclan con las de 8010; (2) los informes de saldos, carpetas y semana en curso ya no copian a compras@8010urbanliving.com; (3) requisiciones, comentario de gerencia y compartir informe usan correos de 8i8; (4) el vigilante diario solo revisa y respalda Kubik; (5) el SO dispara la funcion respaldo-kubik, que guarda un respaldo semanal propio en respaldos-sistema/kubik (antes dependia de una funcion del proyecto de 8010).' },
   { fecha:'2026-12-06', version:'2026-12-06-logo-entrada-kubik-8i8-v4', titulo:'Kubik: la pantalla de entrada mostraba el logo de 8010',
     afecta:'Pantalla de entrada (login) y cierre de sesión, Kubik',
     detalle:'Sol. Santiago 6-dic: al equipo de Kubik le aparecía 8010. La pantalla de entrada y la de cierre de sesión usaban LOGO_WHITE, que es el logo de 8010 Urban Living. Ahora usan el logo de Kubik Living 8i8 (EDIFICIOS.kubik.logo).' },
@@ -1939,10 +1942,10 @@ const MENU_COMPLETO = [
 // ── Permisos por persona (correo de acceso) + edificio ──
 // Confidencial = financiero + salarios (Nómina, Personal/RRHH, Cargos, Estado de Resultados, Ingresos, Ventas, Indicadores)
 window._WL_CONFID_8010 = ['santiago.arias@8010urbanliving.com','cristina.cervino@8010urbanliving.com','zareth.varela@8010urbanliving.com','julian@elfinanciero.co','info@elfinanciero.co','adriana.bernal@8010urbanliving.com'];
-window._WL_CONFID_KL_EXTRA = ['aolaya@kubiklab.com','admin.fin@8i8op.com','contador@8i8op.com'];
+window._WL_CONFID_KL_EXTRA = ['sariase@8i8op.com','aolaya@kubiklab.com','admin.fin@8i8op.com','contador@8i8op.com','cristina.cervino@8010urbanliving.com']; // 8i8-v5: Cristina entra a Kubik con ese correo
 // Horas Extra: estos ven las de TODOS; el resto del personal solo ve las suyas.
 window._WL_EXTRAS_8010 = ['santiago.arias@8010urbanliving.com','fabio.malaver@8010urbanliving.com','zareth.varela@8010urbanliving.com','compras@8010urbanliving.com','julian@elfinanciero.co','info@elfinanciero.co'];
-window._WL_EXTRAS_KL_EXTRA = ['aolaya@kubiklab.com','admin.fin@8i8op.com','contador@8i8op.com'];
+window._WL_EXTRAS_KL_EXTRA = ['sariase@8i8op.com','aolaya@kubiklab.com','admin.fin@8i8op.com','contador@8i8op.com'];
 window._miEmail = function(){ return String((typeof currentUser!=='undefined'&&currentUser&&currentUser.email)||'').toLowerCase().trim(); };
 window._enLista = function(base, klExtra){
   // Gerencia General (rol) SIEMPRE tiene acceso — es exclusivamente Santiago. Esto evita que,
@@ -1950,7 +1953,7 @@ window._enLista = function(base, klExtra){
   // sin ver Financiero / Flujo / Salarios / Horas Extra (dueño y gerente al mismo tiempo).
   if((typeof currentProfile!=='undefined'&&currentProfile&&currentProfile.rol)==='gerente_general') return true;
   var em=window._miEmail(); if(!em) return false;
-  var wl=base.slice(); if(typeof EDIFICIO_ACTIVO!=='undefined'&&EDIFICIO_ACTIVO==='kubik') wl=wl.concat(klExtra||[]);
+  var wl=base.slice(); if(typeof EDIFICIO_ACTIVO!=='undefined'&&EDIFICIO_ACTIVO==='kubik') wl=(klExtra||[]).slice(); // 8i8-v5: Kubik usa solo su propia lista
   return wl.map(function(x){return x.toLowerCase();}).indexOf(em)>-1;
 };
 window._puedeConfidencial = function(){ return window._enLista(window._WL_CONFID_8010, window._WL_CONFID_KL_EXTRA); };
@@ -1960,7 +1963,7 @@ window._puedeSistema = function(){ return (currentProfile&&currentProfile.rol)==
 // Compras/Financiero que solo debe ver el equipo de compras/financiero, no toda la operación.
 // Listas independientes por edificio (8010 y Kubik son negocios separados, cada uno con su propio equipo).
 window._WL_COMPRAS_FIN_8010 = ['adriana.bernal@8010urbanliving.com','compras@8010urbanliving.com','cristina.cervino@8010urbanliving.com','fabio.malaver@8010urbanliving.com','julian@elfinanciero.co','maria.tosta@8010urbanliving.com','natalia.munoz@8010urbanliving.com','info@elfinanciero.co'];
-window._WL_COMPRAS_FIN_KUBIK = ['aolaya@kubiklab.com','contador@8i8op.com','cristina.cervino@8010urbanliving.com','fabio.malaver@8010urbanliving.com','compras@8010urbanliving.com'];
+window._WL_COMPRAS_FIN_KUBIK = ['sariase@8i8op.com','aolaya@kubiklab.com','contador@8i8op.com','admin.fin@8i8op.com','operativo.compras@8i8op.com','cristina.cervino@8010urbanliving.com']; // 8i8-v5: sin cuentas de 8010
 window._puedeComprasFin8010 = function(){
   if((typeof currentProfile!=='undefined'&&currentProfile&&currentProfile.rol)==='gerente_general') return true;
   var em=window._miEmail(); if(!em) return false;
@@ -7282,7 +7285,7 @@ window._reqEnviarPendientes = async function(btn){
   var texto = '*Requisiciones pendientes de compra*\n'
     + d.map(function(x,i){ return (i+1)+'. '+(x.articulo||'')+' ×'+(x.cantidad_solicitada||'')+' — '+(x.area||'')+' · solicitó '+(x.solicitado_por||'')+' · '+fFmt(x.fecha); }).join('\n')
     + '\n*Total: '+d.length+' artículo'+(d.length===1?'':'s')+' pendiente'+(d.length===1?'':'s')+'*';
-  var para = window.prompt('Correo del destinatario (Compras):', 'compras@8010urbanliving.com');
+  var para = window.prompt('Correo del destinatario (Compras):', (EDIFICIO_ACTIVO==='kubik')?'operativo.compras@8i8op.com':'compras@8010urbanliving.com');
   if(para === null) return;
   para = String(para).trim();
   if(!para){ showToast('Falta el correo del destinatario','error'); return; }
@@ -10850,9 +10853,9 @@ const _DEST_KUBIK_REPORTES = [
   { match:/rack/i,              to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','admin1@8i8op.com','admin2@8i8op.com','admin3@8i8op.com','admin4@8i8op.com','contador@8i8op.com','gmercadeo@8i8op.com','rrhh@8i8op.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
   { match:/camareras/i,         to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
   { match:/fin de semana/i,     to:['recepcion@8i8op.com','operativo@8i8op.com'], cc:['operativo.compras@8i8op.com','dir.mantenimiento@8i8op.com'] }, // v147: recepción pasa a destinatario principal (Para) // Sol. Fabio Malaver (11-sep-2026, f39c6405): se retira a Martha Galavis de este reporte puntual (excepcion a la regla general de incluirla en todas las notificaciones de Kubik); recepcion ya estaba incluida.
-  { match:/saldos/i,            to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','compras@8010urbanliving.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
-  { match:/carpeta/i,           to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','compras@8010urbanliving.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
-  { match:/semana en curso/i,   to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','compras@8010urbanliving.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
+  { match:/saldos/i,            to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
+  { match:/carpeta/i,           to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
+  { match:/semana en curso/i,   to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
 ];
 // Listas de distribucion por reporte (8010). Primero = Para; resto = CC.
 const _DEST_8010_REPORTES = [
@@ -11272,7 +11275,7 @@ window._revComEnviar = async function(enviar){
   if(modal) modal.remove();
   if(enviar && txt.trim() && lista.length){
     try{
-      var SA='santiago.arias@8010urbanliving.com';
+      var SA=(EDIFICIO_ACTIVO==='kubik')?'sariase@8i8op.com':'santiago.arias@8010urbanliving.com'; // 8i8-v5
       var ger=(currentProfile&&currentProfile.nombre)||'Gerencia';
       var nb=(typeof EB==='function'&&EB().nombre)||'Sistema Operativo';
       var html='<div style="font-family:Arial,Helvetica,sans-serif;color:#222;font-size:14px;line-height:1.6;max-width:560px"><p><strong>'+ger+'</strong> (Gerencia) dejó un comentario'+(ctx.ctx?(' sobre '+ctx.ctx):'')+':</p><blockquote style="border-left:3px solid #B8963E;margin:10px 0;padding:8px 12px;background:#FEF9E7;border-radius:0 6px 6px 0">'+String(txt).replace(/</g,'&lt;')+'</blockquote><p>Por favor revísalo en el Sistema Operativo.</p><p style="font-size:11px;color:#999">'+nb+'</p></div>';
@@ -14442,7 +14445,7 @@ const _DIRECTORIO = {
     {n:'FABIÁN AFRICANO', e:'admin4@8i8op.com'}, // v140: admin4 pasa de Camila Cuartas (salió) a Fabián Africano
     {n:'ANDRÉS LEGUIZAMÓN (COMPRAS)', e:'operativo.compras@8i8op.com'},
     {n:'CRISTINA CERVIÑO', e:'cristina.cervino@8010urbanliving.com'},
-    {n:'ZARETH VARELA', e:'zareth.varela@8010urbanliving.com'},
+    {n:'TALENTO HUMANO', e:'rrhh@8i8op.com'}, // 8i8-v5: reemplaza a Zareth Varela (equipo de 8010)
     {n:'RECEPCIÓN', e:'recepcion@8i8op.com'},
     {n:'ANGÉLICA OLAYA', e:'aolaya@kubiklab.com'},
     {n:'MARTHA GALAVIS (VENTAS)', e:'martha.galavis@kubikliving.com'}, // v113
@@ -14860,7 +14863,7 @@ function fmtFH12(d){ d=d?new Date(d):new Date(); return d.toLocaleDateString('es
 // ═══════════════════════════════════════════════════════════
 function compartirInforme(titulo, texto, emailDest, htmlOverride) { window._htmlCompartir = htmlOverride || null;
   window._txtCompartir = texto; window._tituloCompartir = titulo; // para enviar/copiar
-  const dest = emailDest || 'gerencia@8010urbanliving.com';
+  const dest = emailDest || ((EDIFICIO_ACTIVO==='kubik')?'sariase@8i8op.com':'gerencia@8010urbanliving.com');
   const asunto = encodeURIComponent(EB().nombre + ' — ' + titulo);
   const cuerpo = encodeURIComponent(texto);
   const waText = encodeURIComponent(texto.includes(EB().nombre) ? texto : '*' + EB().nombre + ' — ' + titulo + '*\n\n' + texto);
@@ -15517,7 +15520,7 @@ async function darVBReembolso(){
   if(typeof showToast==='function') showToast('✅ Visto Bueno registrado y firmado','success');
 }
 // ── Solo Santiago Arias puede dar el Visto Bueno / aprobar reembolsos ──
-window._WL_APRUEBA_REEMB = ['santiago.arias@8010urbanliving.com'];
+window._WL_APRUEBA_REEMB = (typeof EDIFICIO_ACTIVO!=='undefined'&&EDIFICIO_ACTIVO==='kubik') ? ['sariase@8i8op.com'] : ['santiago.arias@8010urbanliving.com']; // 8i8-v5
 window._puedeAprobarReemb = function(){
   // Gerencia General (rol) SIEMPRE puede — es exclusivamente Santiago. Además, por seguridad,
   // se permite el/los correos en lista blanca (por si el rol no estuviera cargado).
@@ -15529,7 +15532,7 @@ window._puedeAprobarReemb = function(){
 // ── Confirmar reintegro recibido: además de Gerencia General, Andrés Leguizamón (Compras)
 // puede marcar que el dinero ya entró físicamente a la caja. El "Aprobar" (visto bueno) del
 // lote sigue siendo exclusivo de Gerencia General (Sol. Santiago 21-sep-2026) ──
-window._WL_CONFIRMA_REINTEGRO = ['compras@8010urbanliving.com'];
+window._WL_CONFIRMA_REINTEGRO = (typeof EDIFICIO_ACTIVO!=='undefined'&&EDIFICIO_ACTIVO==='kubik') ? ['operativo.compras@8i8op.com'] : ['compras@8010urbanliving.com']; // 8i8-v5
 // v146 (Sol. Santiago 23-oct): en 8010 el reintegro lo reciben y confirman los ADMINISTRADORES del edificio,
 // no Andrés Leguizamón. En Kubik sigue igual (Gerencia General o Compras).
 window._ADMIN_REINTEGRO_8010 = ['Sebastián Martínez','Andrés Parga','Juan Fernando Martínez','Luis Guzmán','Fabio Malaver'];
@@ -17358,7 +17361,7 @@ window._frenoLiberar = function(rows, motivo, umbral){
     if(!forzar){ var ya=await raw('config').select('id').eq('id',marca).maybeSingle(); if(ya.data) return; var ins=await raw('config').insert({id:marca, valor:JSON.stringify({inicio:new Date().toISOString(), por:(currentProfile&&currentProfile.nombre)||''}), updated_at:new Date().toISOString()}); if(ins.error) return; }
     var desde=_mes(hoy,-1), hasta=_add(_mes(hoy,3),-1), informe={fecha:hoy, edificios:{}};
     var comp=await raw('reservas').select('id').eq('tipo_tarifa','COMP'); var cs=new Set((comp.data||[]).map(function(x){return x.id;})); window._compSetGlobal=cs;
-    for(var ed of ['kubik','8010']){
+    for(var ed of ['kubik']){ // 8i8-v5: el SO de Kubik solo vigila y respalda Kubik (8010 tiene su propio sistema)
       var rack=await _todo(function(){ return raw('rack').select('id,apto,fecha,estado,huesped,tarifa,reserva_id,observaciones,edificio').eq('edificio',ed).gte('fecha',_add(hoy,-60)).lte('fecha',_add(hoy,330)).order('fecha').order('id'); });
       var resv=await _todo(function(){ return raw('reservas').select('id,apto,nombre,checkin,checkout,tarifa,tipo_tarifa,cancelada_at,cancelada_por,motivo_cancelacion,cko_at,email,tel').eq('edificio',ed).gte('checkout',_add(hoy,-180)).order('id'); });
       // (4) Respaldo diario por mes del rack y de reservas
@@ -17392,11 +17395,13 @@ window._frenoLiberar = function(rows, motivo, umbral){
       informe.edificios[ed]={tot:tot, prevTot:prev&&prev.tot, bajas:bajas, alertas:alertas};
     }
     await _cfgSet('vigilante_informe', informe);
+    // 8i8-v5: respaldo propio de Kubik (función respaldo-kubik). La función decide: máximo uno cada 7 días.
+    try{ sb.functions.invoke('respaldo-kubik',{ body:{} }).then(function(){}).catch(function(){}); }catch(eRK){}
     // Limpieza: respaldos de más de 14 días
     try{ var lim=_add(hoy,-14); var old=await raw('config').select('id').like('id','resp_%').lt('id','resp_'+lim).limit(500); var ids=(old.data||[]).map(function(x){return x.id;}); if(ids.length) await raw('config').delete().in('id',ids); }catch(eL){}
     // Correo a Gerencia si hay algo
     var hayGrave=false, cuerpo='';
-    ['kubik','8010'].forEach(function(ed){ var e=informe.edificios[ed]; if(!e) return; var nom=(ed==='kubik'?'Kubik Living 8i8':'8010 Urban Living');
+    ['kubik'].forEach(function(ed){ var e=informe.edificios[ed]; if(!e) return; var nom=(ed==='kubik'?'Kubik Living 8i8':'8010 Urban Living');
       var lb=e.bajas.map(function(b){ if(b.grave) hayGrave=true; return '<li>'+(b.grave?'<b>':'')+b.mes+' · '+(b.apto||'')+' · '+(b.nombre||'')+': baja '+$(b.valor)+' — '+b.why+(b.grave?'</b>':'')+'</li>'; }).join('');
       var la=e.alertas.map(function(a){ return '<li>'+a+'</li>'; }).join(''); /* v176: las alertas de datos solo van al aviso del Dashboard, no por correo */
       var mt=Object.keys(e.tot).sort().map(function(m){ var p=e.prevTot&&e.prevTot[m]; return '<tr><td>'+m+'</td><td style="text-align:right">'+$(e.tot[m])+'</td><td style="text-align:right">'+(p!=null?((e.tot[m]-p>=0?'+':'')+$(e.tot[m]-p)):'—')+'</td></tr>'; }).join('');
