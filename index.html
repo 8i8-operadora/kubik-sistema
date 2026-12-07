@@ -494,10 +494,13 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // ── Auto-actualización: si hay versión nueva publicada, recarga sola ──
-const APP_VERSION = '2026-12-06-nombre-app-aviso-kunas-v266';
+const APP_VERSION = '2026-12-06-importar-kunas-v267';
 // ── Registro de Cambios estructurales del SO (lo más reciente arriba) ──
 // Cada cambio estructural se documenta aquí: fecha, versión, qué cambió y a quién afecta.
 const CHANGELOG = [
+  { fecha:'2026-12-06', version:'2026-12-06-importar-kunas-v267', titulo:'Kubik: nuevo módulo Importar Kunas y ventas reales del mes en el tablero',
+    afecta:'Menú Operación (Importar Kunas), Dashboard sección Mes actual, config.kunas_reservas_kubik, Kubik',
+    detalle:'Sol. Santiago 6-dic. Kunas es la fuente oficial de ventas desde el 3-dic-2026 y no tiene conexión con el SO. Se agrega Importar Kunas: se sube el archivo de Reservas exportado de Kunas (filtro Fecha de recibo desde el 01/04/2026) y se guarda en config.kunas_reservas_kubik, uniendo por número de reserva. Solo se guardan datos de venta (sin correos, teléfonos, documentos ni notas). El tablero muestra las ventas reales del mes contadas por noche (precio total / noches x noches dentro del mes, solo confirmadas) con la hora del corte, y avisa si el corte tiene más de un día.' },
   { fecha:'2026-12-06', version:'2026-12-06-nombre-app-aviso-kunas-v266', titulo:'Nombre del acceso instalado: Kubik 8i8; aviso de Kunas en el tablero',
     afecta:'Encabezado (application-name, apple-mobile-web-app-title), Dashboard seccion Mes actual, Kubik',
     detalle:'El acceso instalado en celular y Mac quedaba con el nombre 8010 Urban Living. Se fija el nombre Kubik 8i8. En el tablero, seccion Mes actual, se agrega aviso de que las ventas reales estan en Kunas desde el 3 de diciembre de 2026.' },
@@ -1828,6 +1831,7 @@ const MENU_COMPLETO = [
   { id: 'puertas-kl', icon: '🚪', label: 'Puertas comunicantes' },
   { id: 'keycards-kl', icon: '🗝️', label: 'Keycards ascensor' },
   { id: 'importar-nh', icon: '🔄', label: 'Importar Newhotel' },
+  { id: 'importar-kunas', icon: '📥', label: 'Importar Kunas' },
   { id: 'hk-list', icon: '🧹', label: 'Tiempos Camareras' },
   { id: 'transportes-list', icon: '🚗', label: 'Transportes' },
   { id: 'caja-list', icon: '💰', label: 'Caja' },
@@ -1980,7 +1984,7 @@ window._ITEMS_SISTEMA = ['import-rack','changelog','mi-firma','avisos-push','doc
 window._ITEMS_SOLO_8010 = ['ventas-ppto','finanzas'];
 // Sol Santiago: procesos que son ÚNICAMENTE de Kubik. En 8010 no existen y no deben aparecer:
 // entrega de llaves/accesos, inventario de loza, check list de turnos y revistas nocturnas.
-window._ITEMS_SOLO_KUBIK = ['bienvenidas-kl','nevera-atelier','modelo-kl','informes-kl','revistas-list','loza-list','entrega-llaves','checklist-turnos','financiero-kl','carta-bagatelle-list','atelier-list','puertas-kl','keycards-kl','importar-nh'];
+window._ITEMS_SOLO_KUBIK = ['bienvenidas-kl','nevera-atelier','modelo-kl','informes-kl','revistas-list','loza-list','entrega-llaves','checklist-turnos','financiero-kl','carta-bagatelle-list','atelier-list','puertas-kl','keycards-kl','importar-nh','importar-kunas'];
 // Sol. Santiago (18-sep-2026), sobre el rol Director de Calidad: solo debe poder ENTRAR a
 // Principal, Huéspedes y Comercial (además de Calidad, su propio módulo) — nada de Operación,
 // Financiero/Admin, Auditoría ni Sistema. Whitelist explícita (no blacklist) porque es el rol
@@ -3296,6 +3300,7 @@ window.renderFlujoSemanal=async function(){
     case 'puertas-kl': await window.renderPuertasKL(); break;
     case 'keycards-kl': await window.renderKeycardsKL(); break;
     case 'importar-nh': await window.renderImportarNH(); break;
+    case 'importar-kunas': await window.renderImportarKunas(); break;
     case 'prestamos-list':     await renderList('prestamos_tec','💻 Préstamos Tecnológicos','prestamos-form',['fecha_prestamo','apto','arrendatario','articulo','cantidad','estado','fecha_devolucion'],['Fecha','Apto','Arrendatario','Artículo','Cant.','Estado','Devolución']); break;
     case 'prestamos-form':     renderGenForm('prestamos_tec','💻 Registrar Préstamo Tecnológico',[
       {id:'fecha_prestamo',label:'Fecha préstamo',type:'date',default:TODAY,req:true},
@@ -4597,6 +4602,9 @@ async function renderDashboard() {
   // venta definitiva — es ocupación aún sin facturar. Se trae también lo YA facturado (facturas,
   // cruzado con reservas.checkin) y se muestran los dos SIN sumarlos (ver _ventasMesInfo arriba).
   const _vmInfo = await _ventasMesInfo(monthStart, monthEnd, EDIFICIO_ACTIVO, ventasMes);
+  // v267: ventas reales del mes desde el último archivo de Kunas cargado (Importar Kunas)
+  let _kuMes = null; try{ if(window._kuResumenMes) _kuMes = await window._kuResumenMes(now.getFullYear(), now.getMonth()+1); }catch(_e){ _kuMes = null; }
+  const _kuHoras = (_kuMes && _kuMes.importado) ? Math.round((Date.now()-new Date(_kuMes.importado).getTime())/36e5) : null;
   // Variante por habitaciones (incluye A) — aptosFull
   const _fullSet = new Set(EB().aptosFull);
   const _fueraHabN = rackMesAll.filter(r=>_fullSet.has(r.apto) && FUERA_MES.includes(r.estado)).length;
@@ -4854,7 +4862,7 @@ async function renderDashboard() {
 
     <!-- MES -->
     <div style="font-size:10px;font-weight:700;color:var(--gris-t);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">MES ACTUAL — ${['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][now.getMonth()]} ${year}</div>
-    <div style="background:#fff4e5;border:1px solid #f0b46a;border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#7a4b00"><b>ℹ️ Las ventas reales del mes están en Kunas.</b> Desde el 3 de diciembre de 2026 Kunas es la fuente oficial de ventas de Kubik. Las cifras de dinero de esta sección salen del Sistema Operativo y no incluyen todo lo que se vende en Kunas. <a href="https://app.kunas.io/home" target="_blank" style="color:#7a4b00;font-weight:700">Ver ventas en Kunas</a></div>
+    ${_kuMes ? `<div style="background:#ecfdf3;border:1px solid #6cc596;border-radius:8px;padding:14px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:18px;align-items:center"><div><div style="font-size:11px;font-weight:700;color:#166534;text-transform:uppercase;letter-spacing:.5px">Ventas reales del mes · Kunas</div><div style="font-size:28px;font-weight:800;color:#14532d">$${fmtNum(Math.round(_kuMes.total))}</div><div style="font-size:12px;color:#166534">${_kuMes.n} reservas confirmadas · contado por noche dentro del mes</div></div><div style="font-size:12px;color:${_kuHoras>24?'#b91c1c':'#166534'}">Corte de Kunas: ${new Date(_kuMes.importado).toLocaleString('es-CO')}${_kuHoras>24?' · <b>tiene más de un día, cargue uno nuevo en Importar Kunas</b>':''}<br>Las demás cifras de dinero de esta sección salen del Sistema Operativo y son de referencia.</div></div>` : `<div style="background:#fff4e5;border:1px solid #f0b46a;border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#7a4b00"><b>ℹ️ Las ventas reales del mes están en Kunas.</b> Cargue el archivo de reservas de Kunas en el módulo Importar Kunas para verlas aquí. Las cifras de dinero de esta sección salen del Sistema Operativo y son de referencia.</div>`}
     <div class="kpi-grid" style="margin-bottom:22px">
       <div class="kpi k-azul">
         <div class="kpi-lbl">Ocupación del mes</div>
@@ -27757,5 +27765,169 @@ window._retroFixMayusculas = async function(){
 })();
 </script>
 <script>try{var _tv=document.getElementById('topbar-version'); if(_tv&&typeof APP_VERSION!=='undefined'){ var _m=String(APP_VERSION).match(/v(\d+)\s*$/); _tv.textContent=_m?('v'+_m[1]):APP_VERSION; _tv.title='Versión del SO: '+APP_VERSION; }}catch(e){}</script>
+<script>
+// ── v267: Importar Kunas (Sol. Santiago 6-dic-2026) ──
+// Kunas es la fuente oficial de ventas de Kubik desde el 3-dic-2026. Este módulo recibe el archivo
+// que Kunas descarga en Reservas > Exportar (filtro "Fecha de recibo" desde el 01/04/2026 hasta hoy),
+// lo guarda en config.kunas_reservas_kubik y el tablero calcula con él las ventas del mes por noche.
+// Solo se guardan los datos necesarios para ventas: NO se guardan correos, teléfonos, documentos ni notas.
+(function(){
+  var KEY='kunas_reservas_kubik';
+  var esc=function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+  var money=function(n){ return '$'+Math.round(Number(n)||0).toLocaleString('es-CO'); };
+  var MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+  // CSV con comillas, comas y saltos de línea dentro de campos
+  window._kuParseCSV=function(t){
+    t=String(t||'').replace(/^﻿/,'');
+    var rows=[],row=[],f='',q=false;
+    for(var i=0;i<t.length;i++){
+      var c=t[i];
+      if(q){ if(c==='"'){ if(t[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; }
+      else if(c==='"') q=true;
+      else if(c===','){ row.push(f); f=''; }
+      else if(c==='\n'||c==='\r'){ if(c==='\r'&&t[i+1]==='\n') i++; row.push(f); f=''; if(row.length>1||row[0]!=='') rows.push(row); row=[]; }
+      else f+=c;
+    }
+    if(f!==''||row.length){ row.push(f); rows.push(row); }
+    return rows;
+  };
+  var num=function(s){ s=String(s==null?'':s).trim(); if(!s) return 0;
+    if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s=s.replace(/\./g,'').replace(',','.');
+    else if(/^\d+,\d+$/.test(s)) s=s.replace(',','.');
+    return Number(s)||0; };
+  var fecha=function(s){ var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(s||'').trim()); return m?(m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2)):''; };
+  var dias=function(a,b){ return Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5); };
+
+  // Archivo de Kunas → filas limpias
+  window._kuDesdeCSV=function(texto){
+    var R=window._kuParseCSV(texto);
+    var hi=-1; for(var i=0;i<Math.min(R.length,5);i++){ if(R[i].some(function(c){return String(c).trim().replace(/"/g,'')==='Reservation ID';})){ hi=i; break; } }
+    if(hi<0) throw new Error('El archivo no parece ser la exportación de Reservas de Kunas (no tiene la columna "Reservation ID").');
+    var H=R[hi].map(function(c){ return String(c).trim().replace(/^"+|"+$/g,''); });
+    var ix=function(n){ var k=H.indexOf(n); if(k<0) throw new Error('Falta la columna "'+n+'" en el archivo de Kunas.'); return k; };
+    var c={id:ix('Reservation ID'),room:ix('Room'),canal:ix('Channel'),plan:ix('Pricing Plan'),total:ix('Total Price'),aloj:ix('Accomodation'),mon:ix('Currency'),rec:ix('Reservation date'),ci:ix('Check in'),co:ix('Check out'),ad:ix('Adults'),ni:ix('Child'),fn:ix('First Name'),ln:ix('Last Name'),nota:ix('Note'),st:ix('Status'),can:ix('Canceled date')};
+    var out=[];
+    for(var j=hi+1;j<R.length;j++){
+      var r=R[j]; if(!r||!r[c.id]) continue;
+      var aptos=[]; String(r[c.room]||'').replace(/\(([^)]+)\)/g,function(_,a){ aptos.push(a.trim()); });
+      var com=/OTA Commission:\s*\$?([\d.,]+)/i.exec(r[c.nota]||''); var comV=com?Number(com[1].replace(/,/g,''))||0:0;
+      out.push({id:String(r[c.id]).trim(),aptos:aptos,canal:String(r[c.canal]||'').replace(/-KUBIKLIVING$/i,'').replace(/^Reserva - .*/i,'DIRECTA'),plan:r[c.plan]||'',
+        total:num(r[c.total]),aloj:num(r[c.aloj]),mon:r[c.mon]||'COP',rec:fecha(r[c.rec]),ci:fecha(r[c.ci]),co:fecha(r[c.co]),
+        ad:Number(r[c.ad])||0,ni:Number(r[c.ni])||0,nombre:(String(r[c.fn]||'')+' '+String(r[c.ln]||'')).replace(/\s+/g,' ').trim(),
+        estado:String(r[c.st]||'').trim().toLowerCase(),cancel:fecha(r[c.can]),comision:comV});
+    }
+    return out;
+  };
+
+  window._kuCache=null;
+  window._kuLoad=async function(force){
+    if(window._kuCache && !force) return window._kuCache;
+    var r=await sb.from('config').select('valor,updated_at').eq('id',KEY).maybeSingle();
+    if(r.error) throw r.error;
+    var d=null; try{ d=r.data&&r.data.valor?JSON.parse(r.data.valor):null; }catch(_){ d=null; }
+    window._kuCache=d||{filas:[]};
+    return window._kuCache;
+  };
+
+  // Ventas de un mes contadas por noche: (precio total / noches) × noches que caen en el mes. Solo confirmadas.
+  window._kuVentasMes=function(filas,Y,M){
+    var ini=Y+'-'+('0'+M).slice(-2)+'-01', fin=(M===12?(Y+1)+'-01-01':Y+'-'+('0'+(M+1)).slice(-2)+'-01');
+    var res={total:0,n:0,noches:0,canal:{},canceladas:0,comision:0};
+    (filas||[]).forEach(function(f){
+      if(!f.ci||!f.co) return;
+      var cal=Math.max(0,dias(f.ci,f.co));
+      var a=f.ci>ini?f.ci:ini, b=f.co<fin?f.co:fin;
+      var en=dias(a,b);
+      var toca = cal>0 ? en>0 : (f.ci>=ini && f.ci<fin);
+      if(!toca) return;
+      if(f.estado!=='confirmed'){ res.canceladas++; return; }
+      var parte = cal>0 ? en/cal : 1;
+      var v=(Number(f.total)||0)*parte;
+      res.total+=v; res.n++; res.noches+=Math.max(en,0)*Math.max(1,(f.aptos||[]).length);
+      res.comision+=(Number(f.comision)||0)*parte;
+      var k=f.canal||'OTRO'; res.canal[k]=(res.canal[k]||0)+v;
+    });
+    return res;
+  };
+  window._kuResumenMes=async function(Y,M){
+    var d=await window._kuLoad();
+    if(!d||!d.filas||!d.filas.length) return null;
+    var v=window._kuVentasMes(d.filas,Y,M); v.importado=d.importado; v.por=d.por; v.reservas=d.filas.length; return v;
+  };
+
+  window._kuPendiente=null;
+  window._kuLeerArchivo=function(inp){
+    var f=inp.files&&inp.files[0]; if(!f) return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      try{
+        var filas=window._kuDesdeCSV(rd.result);
+        if(!filas.length) throw new Error('El archivo no trae reservas.');
+        window._kuPendiente={archivo:f.name,filas:filas};
+        window._kuPintarVista();
+      }catch(e){ showToast(e.message||String(e),'error'); }
+    };
+    rd.readAsText(f,'utf-8');
+  };
+  var tablaMeses=function(filas){
+    var hoy=new Date(), Y=hoy.getFullYear(), M=hoy.getMonth()+1, h='';
+    for(var k=-1;k<=2;k++){
+      var mm=M+k, yy=Y; if(mm<1){mm+=12;yy--;} if(mm>12){mm-=12;yy++;}
+      var v=window._kuVentasMes(filas,yy,mm);
+      h+='<tr><td>'+MESES[mm-1]+' '+yy+(k===0?' <b>(mes actual)</b>':'')+'</td><td style="text-align:right">'+v.n+'</td><td style="text-align:right"><b>'+money(v.total)+'</b></td><td style="text-align:right">'+money(v.comision)+'</td></tr>';
+    }
+    return '<table class="tabla" style="font-size:13px"><thead><tr><th>Mes</th><th style="text-align:right">Reservas</th><th style="text-align:right">Ventas (por noche)</th><th style="text-align:right">Comisión OTA</th></tr></thead><tbody>'+h+'</tbody></table>';
+  };
+  var tablaCanal=function(filas){
+    var hoy=new Date(), v=window._kuVentasMes(filas,hoy.getFullYear(),hoy.getMonth()+1);
+    var ks=Object.keys(v.canal).sort(function(a,b){return v.canal[b]-v.canal[a];});
+    return '<table class="tabla" style="font-size:13px"><thead><tr><th>Canal</th><th style="text-align:right">Ventas '+MESES[hoy.getMonth()]+'</th><th style="text-align:right">%</th></tr></thead><tbody>'
+      +ks.map(function(k){ return '<tr><td>'+esc(k)+'</td><td style="text-align:right">'+money(v.canal[k])+'</td><td style="text-align:right">'+(v.total?Math.round(v.canal[k]/v.total*100):0)+'%</td></tr>'; }).join('')
+      +'</tbody></table>';
+  };
+  window._kuPintarVista=function(){
+    var p=window._kuPendiente, box=document.getElementById('ku-vista'); if(!box||!p) return;
+    var conf=p.filas.filter(function(f){return f.estado==='confirmed';}).length;
+    box.innerHTML='<div class="card"><div class="form-section-title">Vista previa del archivo '+esc(p.archivo)+'</div>'
+      +'<p style="font-size:13px">'+p.filas.length+' reservas ('+conf+' confirmadas, '+(p.filas.length-conf)+' canceladas).</p>'
+      +tablaMeses(p.filas)
+      +'<div class="form-actions"><button class="btn btn-success" onclick="window._kuGuardar()">📥 Guardar en el Sistema Operativo</button></div></div>';
+  };
+  window._kuGuardar=async function(){
+    var p=window._kuPendiente; if(!p) return;
+    try{
+      var prev=await window._kuLoad(true), map={};
+      (prev.filas||[]).forEach(function(f){ map[f.id]=f; });
+      var nuevas=0; p.filas.forEach(function(f){ if(!map[f.id]) nuevas++; map[f.id]=f; });
+      var filas=Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){ return (a.rec<b.rec)?1:-1; });
+      var quien=(typeof currentProfile!=='undefined'&&currentProfile&&(currentProfile.nombre||currentProfile.email))||'';
+      var d={v:1,importado:new Date().toISOString(),por:quien,archivo:p.archivo,filas:filas};
+      var r=await sb.from('config').upsert({id:KEY,valor:JSON.stringify(d),updated_at:new Date().toISOString()});
+      if(r.error) throw r.error;
+      window._kuCache=d; window._kuPendiente=null;
+      showToast('✓ Kunas cargado: '+filas.length+' reservas ('+nuevas+' nuevas)','success');
+      window.renderImportarKunas();
+    }catch(e){ showToast('No se pudo guardar: '+(e.message||e),'error'); }
+  };
+  window.renderImportarKunas=async function(){
+    var mc=document.getElementById('main-content');
+    mc.innerHTML='<div class="page-title">📥 Importar Kunas</div><p style="color:var(--gris-t)">Cargando…</p>';
+    var d=null; try{ d=await window._kuLoad(true); }catch(e){ d={filas:[]}; }
+    var ult=d&&d.importado?new Date(d.importado):null;
+    var horas=ult?Math.round((Date.now()-ult.getTime())/36e5):null;
+    mc.innerHTML='<div class="page-title">📥 Importar Kunas</div>'
+      +'<div class="card" style="font-size:13px"><b>Kunas es la fuente oficial de ventas de Kubik.</b> Suba aquí, una vez al día, el archivo de reservas de Kunas y el tablero mostrará las ventas reales del mes.<br><br>'
+      +'<b>Cómo sacar el archivo en Kunas:</b> Reservas, "Filtrado por: Fecha de recibo", rango de fechas desde el 01/04/2026 hasta hoy, y botón Exportar. Se descarga un archivo que empieza por "reservations_".</div>'
+      +'<div class="card"><div class="form-section-title">Último corte cargado</div>'
+      +(ult?('<p style="font-size:13px">'+ult.toLocaleString('es-CO')+' · '+(d.filas||[]).length+' reservas · cargado por '+esc(d.por||'')+' · archivo '+esc(d.archivo||'')
+        +(horas>24?' <span style="color:#b91c1c;font-weight:700">· tiene más de un día, cargue uno nuevo</span>':'')+'</p>'
+        +tablaMeses(d.filas)+'<div style="height:10px"></div>'+tablaCanal(d.filas)):'<p style="font-size:13px;color:#b91c1c">Todavía no se ha cargado ningún archivo de Kunas.</p>')
+      +'</div>'
+      +'<div class="card"><div class="form-section-title">Cargar archivo nuevo</div><input type="file" accept=".csv,text/csv" onchange="window._kuLeerArchivo(this)"></div>'
+      +'<div id="ku-vista"></div>';
+  };
+})();
+</script>
 </body>
 </html>
