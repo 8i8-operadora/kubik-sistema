@@ -14,6 +14,11 @@
 <meta property="og:description" content="Diligencie sus datos antes de su llegada. Please complete your details before arrival.">
 <meta property="og:type" content="website">
 <meta name="description" content="Formulario de registro de huéspedes · Guest registration form">
+<!-- v266: nombre del acceso instalado (celular y Mac). Antes quedaba "8010 Urban Living — Sistema Operativo". -->
+<meta name="application-name" content="Kubik 8i8">
+<meta name="apple-mobile-web-app-title" content="Kubik 8i8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}
@@ -489,10 +494,13 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // ── Auto-actualización: si hay versión nueva publicada, recarga sola ──
-const APP_VERSION = '2026-12-04-salud-reserva-vinculo-v265';
+const APP_VERSION = '2026-12-06-nombre-app-aviso-kunas-v266';
 // ── Registro de Cambios estructurales del SO (lo más reciente arriba) ──
 // Cada cambio estructural se documenta aquí: fecha, versión, qué cambió y a quién afecta.
 const CHANGELOG = [
+  { fecha:'2026-12-06', version:'2026-12-06-nombre-app-aviso-kunas-v266', titulo:'Nombre del acceso instalado: Kubik 8i8; aviso de Kunas en el tablero',
+    afecta:'Encabezado (application-name, apple-mobile-web-app-title), Dashboard seccion Mes actual, Kubik',
+    detalle:'El acceso instalado en celular y Mac quedaba con el nombre 8010 Urban Living. Se fija el nombre Kubik 8i8. En el tablero, seccion Mes actual, se agrega aviso de que las ventas reales estan en Kunas desde el 3 de diciembre de 2026.' },
   { fecha:'2026-12-04', version:'2026-12-04-salud-reserva-vinculo-v265', titulo:'Vigilante: reservas escritas con guion y noches del rack ligadas a la reserva correcta',
     afecta:'_kbSalud (Salud de los datos), _kbAlojaMes, _rackRidPara (guardar huésped en el rack), Kubik',
     detalle:'Sol. Santiago 4-dic, a raíz del informe Salud de los datos. (1) Una factura con la reserva escrita como 195-2026 o 2532026 ya se reconoce como 195/2026 y 253/2026; antes salía como reserva inexistente y no se enlazaba con su estadía. (2) Al guardar un huésped nuevo en el rack, el SO le pegaba la reserva del huésped que salió (la que más se repetía en esas fechas). Ahora solo hereda una reserva cuyas noches sean del mismo huésped. (3) Tarifa distinta al rack compara solo las noches propias de la reserva. Datos: se corrigió el vínculo de 39 filas del rack de Kubik (noviembre y diciembre), sin tocar tarifas ni estados. Respaldo en config respaldo_rack_reserva_id_2026-12-04.' },
@@ -4846,6 +4854,7 @@ async function renderDashboard() {
 
     <!-- MES -->
     <div style="font-size:10px;font-weight:700;color:var(--gris-t);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">MES ACTUAL — ${['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][now.getMonth()]} ${year}</div>
+    <div style="background:#fff4e5;border:1px solid #f0b46a;border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#7a4b00"><b>ℹ️ Las ventas reales del mes están en Kunas.</b> Desde el 3 de diciembre de 2026 Kunas es la fuente oficial de ventas de Kubik. Las cifras de dinero de esta sección salen del Sistema Operativo y no incluyen todo lo que se vende en Kunas. <a href="https://app.kunas.io/home" target="_blank" style="color:#7a4b00;font-weight:700">Ver ventas en Kunas</a></div>
     <div class="kpi-grid" style="margin-bottom:22px">
       <div class="kpi k-azul">
         <div class="kpi-lbl">Ocupación del mes</div>
