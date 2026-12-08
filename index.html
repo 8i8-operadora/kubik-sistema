@@ -494,10 +494,13 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // ── Auto-actualización: si hay versión nueva publicada, recarga sola ──
-const APP_VERSION = '2026-12-07-kubik-independiente-8i8-v5';
+const APP_VERSION = '2026-12-08-usuarios-compartidos-8i8-v6';
 // ── Registro de Cambios estructurales del SO (lo más reciente arriba) ──
 // Cada cambio estructural se documenta aquí: fecha, versión, qué cambió y a quién afecta.
 const CHANGELOG = [
+  { fecha:'2026-12-08', version:'2026-12-08-usuarios-compartidos-8i8-v6', titulo:'Kubik: Cristina, Fabio y Andrés como usuarios compartidos con 8010',
+    afecta:'Listas de permisos de compras y financiero, horas extra, reintegros e informes de saldos, carpetas y semana en curso, Kubik',
+    detalle:'Sol. Santiago 8-dic: Cristina Cerviño, Fabio Malaver y Andrés Leguizamón trabajan en los dos negocios. Fabio y Andrés vuelven a ver Compras y Financiero y Horas Extra en Kubik, Andrés vuelve a confirmar reintegros y compras@8010urbanliving.com vuelve a recibir copia de los informes de saldos, carpetas y semana en curso de Kubik.' },
   { fecha:'2026-12-07', version:'2026-12-07-kubik-independiente-8i8-v5', titulo:'Kubik independiente de 8010: correos, permisos, vigilante y respaldo propio',
     afecta:'Listas de permisos (confidencial, horas extra, compras y financiero, visto bueno de reembolsos, reintegros), listas de correo de informes, directorio, vigilante diario, respaldo semanal, Kubik',
     detalle:'Sol. Santiago 7-dic (auditoria completa): (1) las listas de permisos de Kubik ya no se mezclan con las de 8010; (2) los informes de saldos, carpetas y semana en curso ya no copian a compras@8010urbanliving.com; (3) requisiciones, comentario de gerencia y compartir informe usan correos de 8i8; (4) el vigilante diario solo revisa y respalda Kubik; (5) el SO dispara la funcion respaldo-kubik, que guarda un respaldo semanal propio en respaldos-sistema/kubik (antes dependia de una funcion del proyecto de 8010).' },
@@ -1945,7 +1948,7 @@ window._WL_CONFID_8010 = ['santiago.arias@8010urbanliving.com','cristina.cervino
 window._WL_CONFID_KL_EXTRA = ['sariase@8i8op.com','aolaya@kubiklab.com','admin.fin@8i8op.com','contador@8i8op.com','cristina.cervino@8010urbanliving.com']; // 8i8-v5: Cristina entra a Kubik con ese correo
 // Horas Extra: estos ven las de TODOS; el resto del personal solo ve las suyas.
 window._WL_EXTRAS_8010 = ['santiago.arias@8010urbanliving.com','fabio.malaver@8010urbanliving.com','zareth.varela@8010urbanliving.com','compras@8010urbanliving.com','julian@elfinanciero.co','info@elfinanciero.co'];
-window._WL_EXTRAS_KL_EXTRA = ['sariase@8i8op.com','aolaya@kubiklab.com','admin.fin@8i8op.com','contador@8i8op.com'];
+window._WL_EXTRAS_KL_EXTRA = ['sariase@8i8op.com','aolaya@kubiklab.com','admin.fin@8i8op.com','contador@8i8op.com','fabio.malaver@8010urbanliving.com','compras@8010urbanliving.com']; // 8i8-v6: compartidos
 window._miEmail = function(){ return String((typeof currentUser!=='undefined'&&currentUser&&currentUser.email)||'').toLowerCase().trim(); };
 window._enLista = function(base, klExtra){
   // Gerencia General (rol) SIEMPRE tiene acceso — es exclusivamente Santiago. Esto evita que,
@@ -1963,7 +1966,7 @@ window._puedeSistema = function(){ return (currentProfile&&currentProfile.rol)==
 // Compras/Financiero que solo debe ver el equipo de compras/financiero, no toda la operación.
 // Listas independientes por edificio (8010 y Kubik son negocios separados, cada uno con su propio equipo).
 window._WL_COMPRAS_FIN_8010 = ['adriana.bernal@8010urbanliving.com','compras@8010urbanliving.com','cristina.cervino@8010urbanliving.com','fabio.malaver@8010urbanliving.com','julian@elfinanciero.co','maria.tosta@8010urbanliving.com','natalia.munoz@8010urbanliving.com','info@elfinanciero.co'];
-window._WL_COMPRAS_FIN_KUBIK = ['sariase@8i8op.com','aolaya@kubiklab.com','contador@8i8op.com','admin.fin@8i8op.com','operativo.compras@8i8op.com','cristina.cervino@8010urbanliving.com']; // 8i8-v5: sin cuentas de 8010
+window._WL_COMPRAS_FIN_KUBIK = ['sariase@8i8op.com','aolaya@kubiklab.com','contador@8i8op.com','admin.fin@8i8op.com','operativo.compras@8i8op.com','cristina.cervino@8010urbanliving.com','fabio.malaver@8010urbanliving.com','compras@8010urbanliving.com']; // 8i8-v6: usuarios compartidos 8010 y Kubik
 window._puedeComprasFin8010 = function(){
   if((typeof currentProfile!=='undefined'&&currentProfile&&currentProfile.rol)==='gerente_general') return true;
   var em=window._miEmail(); if(!em) return false;
@@ -10853,9 +10856,9 @@ const _DEST_KUBIK_REPORTES = [
   { match:/rack/i,              to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','admin1@8i8op.com','admin2@8i8op.com','admin3@8i8op.com','admin4@8i8op.com','contador@8i8op.com','gmercadeo@8i8op.com','rrhh@8i8op.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
   { match:/camareras/i,         to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
   { match:/fin de semana/i,     to:['recepcion@8i8op.com','operativo@8i8op.com'], cc:['operativo.compras@8i8op.com','dir.mantenimiento@8i8op.com'] }, // v147: recepción pasa a destinatario principal (Para) // Sol. Fabio Malaver (11-sep-2026, f39c6405): se retira a Martha Galavis de este reporte puntual (excepcion a la regla general de incluirla en todas las notificaciones de Kubik); recepcion ya estaba incluida.
-  { match:/saldos/i,            to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
-  { match:/carpeta/i,           to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
-  { match:/semana en curso/i,   to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
+  { match:/saldos/i,            to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','compras@8010urbanliving.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
+  { match:/carpeta/i,           to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','compras@8010urbanliving.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
+  { match:/semana en curso/i,   to:['sariase@8i8op.com'], cc:['operativo@8i8op.com','operativo.compras@8i8op.com','compras@8010urbanliving.com','recepcion@8i8op.com','martha.galavis@kubikliving.com'] },
 ];
 // Listas de distribucion por reporte (8010). Primero = Para; resto = CC.
 const _DEST_8010_REPORTES = [
@@ -15532,7 +15535,7 @@ window._puedeAprobarReemb = function(){
 // ── Confirmar reintegro recibido: además de Gerencia General, Andrés Leguizamón (Compras)
 // puede marcar que el dinero ya entró físicamente a la caja. El "Aprobar" (visto bueno) del
 // lote sigue siendo exclusivo de Gerencia General (Sol. Santiago 21-sep-2026) ──
-window._WL_CONFIRMA_REINTEGRO = (typeof EDIFICIO_ACTIVO!=='undefined'&&EDIFICIO_ACTIVO==='kubik') ? ['operativo.compras@8i8op.com'] : ['compras@8010urbanliving.com']; // 8i8-v5
+window._WL_CONFIRMA_REINTEGRO = (typeof EDIFICIO_ACTIVO!=='undefined'&&EDIFICIO_ACTIVO==='kubik') ? ['operativo.compras@8i8op.com','compras@8010urbanliving.com'] : ['compras@8010urbanliving.com']; // 8i8-v6: Andrés compartido
 // v146 (Sol. Santiago 23-oct): en 8010 el reintegro lo reciben y confirman los ADMINISTRADORES del edificio,
 // no Andrés Leguizamón. En Kubik sigue igual (Gerencia General o Compras).
 window._ADMIN_REINTEGRO_8010 = ['Sebastián Martínez','Andrés Parga','Juan Fernando Martínez','Luis Guzmán','Fabio Malaver'];
