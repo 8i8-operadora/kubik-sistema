@@ -494,10 +494,13 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // ── Auto-actualización: si hay versión nueva publicada, recarga sola ──
-const APP_VERSION = '2026-12-15-usali-presupuesto-8i8-v7';
+const APP_VERSION = '2026-12-15-usali-buscador-8i8-v8';
 // ── Registro de Cambios estructurales del SO (lo más reciente arriba) ──
 // Cada cambio estructural se documenta aquí: fecha, versión, qué cambió y a quién afecta.
 const CHANGELOG = [
+  { fecha:'2026-12-15', version:'2026-12-15-usali-buscador-8i8-v8', titulo:'Informe USALI: buscador de cuentas y partidas',
+    afecta:'Financiero KL, Informe USALI (Resumen para junta y Comparar meses), Kubik',
+    detalle:'Sol. Santiago 15-dic. Arriba de la tabla del informe hay un buscador. Al escribir, por ejemplo energia, nomina o Atelier, la tabla muestra solo las cuentas que coinciden, con su categoria abierta y resaltadas, y dice cuantos resultados hay. No importan tildes ni mayusculas. Al borrar el texto la tabla vuelve a como estaba. La busqueda se mantiene al cambiar de mes o de pestaña. No cambia ninguna cifra.' },
   { fecha:'2026-12-15', version:'2026-12-15-usali-presupuesto-8i8-v7', titulo:'Informe USALI: presupuesto actualizado con el archivo PPTO PROYECTADO 8I8',
     afecta:'Financiero KL, Informe USALI (Resumen para junta, Comparar meses, cascada), Kubik',
     detalle:'Sol. Santiago 15-dic. Se carga el presupuesto del archivo PPTO PROYECTADO 8I8, cuenta por cuenta, de agosto 2026 a diciembre 2027. Cambia octubre y noviembre: el alojamiento de octubre baja $4.000.000 y el de noviembre sube $4.000.000, telefono e internet de octubre sube $1.500.000 y back office de octubre baja $1.569.109, mas ajustes menores. El total de costos acordado pasa a $149.655.852 en octubre y $158.177.238 en noviembre. Queda cargado diciembre ($164.296.346 de costos) y todo 2027, listo para cuando entre el cierre real. Sigue sin el arrendamiento de local. El ICA no viene en el archivo y conserva el presupuesto anterior de septiembre a noviembre.' },
@@ -21697,6 +21700,28 @@ function _usaliPc(x){ return (x>=0?'+':'')+(x*100).toFixed(1).replace('.',',')+'
 window._usaliTg=function(id){ window._usaliOpen=window._usaliOpen||{}; var o=!window._usaliOpen[id]; window._usaliOpen[id]=o; Array.prototype.forEach.call(document.querySelectorAll('.k-'+id),function(e){ e.style.display=o?'':'none'; }); var a=document.getElementById('ar-'+id); if(a) a.textContent=o?'▾':'▸'; };
 window._usaliTgAll=function(open){ window._usaliOpen=window._usaliOpen||{}; Array.prototype.forEach.call(document.querySelectorAll('[data-gid]'),function(e){ var id=e.getAttribute('data-gid'); window._usaliOpen[id]=open; Array.prototype.forEach.call(document.querySelectorAll('.k-'+id),function(k){ k.style.display=open?'':'none'; }); var a=document.getElementById('ar-'+id); if(a) a.textContent=open?'▾':'▸'; }); };
 window._usaliDl=function(){ var b=new Blob(['﻿'+(window._usaliCsv||'')],{type:'text/csv;charset=utf-8'}); var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='Informe USALI Kubik Living 8i8.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ document.body.removeChild(a); },500); };
+// 8i8-v8 (Sol. Santiago 15-dic-2026): buscador dentro del Informe USALI. Filtra las filas de la tabla por el nombre de la cuenta o categoria, sin importar tildes ni mayusculas.
+function _usaliNorm(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+window._usaliBuscar=function(pre,q){
+  window._usaliQ=q||''; var tb=document.getElementById('usali-tb-'+pre); if(!tb) return;
+  var info=document.getElementById('usali-qi-'+pre); var terms=_usaliNorm(q).split(' ').filter(Boolean);
+  var rows=Array.prototype.slice.call(tb.querySelectorAll('tbody tr')); window._usaliOpen=window._usaliOpen||{};
+  function mark(tr,on){ var td=tr.cells[0]; if(!td) return; if(td.getAttribute('data-bg')===null) td.setAttribute('data-bg',td.style.background||''); td.style.background=on?'#fff6d6':td.getAttribute('data-bg'); }
+  function ok(tr){ var l=tr.getAttribute('data-lab')||''; return terms.every(function(t){ return l.indexOf(t)>=0; }); }
+  if(!terms.length){
+    rows.forEach(function(tr){ var k=tr.getAttribute('data-kind'); mark(tr,false); if(k==='kid'){ tr.style.display=window._usaliOpen[tr.getAttribute('data-par')]?'':'none'; } else tr.style.display=''; });
+    rows.forEach(function(tr){ var id=tr.getAttribute('data-gid'); if(id){ var a=document.getElementById('ar-'+id); if(a) a.textContent=window._usaliOpen[id]?'▾':'▸'; } });
+    if(info) info.textContent=''; return;
+  }
+  var hitPar={}, grpSelf={}, n=0;
+  rows.forEach(function(tr){ if(tr.getAttribute('data-kind')==='grp'&&ok(tr)) grpSelf[tr.getAttribute('data-rid')]=1; });
+  rows.forEach(function(tr){ if(tr.getAttribute('data-kind')!=='kid') return; var p=tr.getAttribute('data-par'); var m=ok(tr); var show=m||grpSelf[p]; tr.style.display=show?'':'none'; mark(tr,m); if(m){ n++; hitPar[p]=1; } if(show) hitPar[p]=hitPar[p]||2; });
+  rows.forEach(function(tr){ var k=tr.getAttribute('data-kind');
+    if(k==='kid') return;
+    if(k==='grp'){ var id=tr.getAttribute('data-rid'); var m=!!grpSelf[id]; if(m) n++; var show=m||!!hitPar[id]; tr.style.display=show?'':'none'; mark(tr,m); var a=document.getElementById('ar-'+id); if(a&&show) a.textContent='▾'; return; }
+    var m2=(k!=='sec')&&ok(tr); if(m2) n++; tr.style.display=m2?'':'none'; mark(tr,m2); });
+  if(info) info.textContent=n?(n+(n===1?' resultado':' resultados')):'Sin resultados. Prueba con otra palabra.';
+};
 function _usaliTabla(o){
   var OFI=_USALI_OFI, months=o.months, ppto=!!o.ppto, varia=!!o.varia, pre=o.pre||'t';
   var NM={5:'Mayo',6:'Junio',7:'Julio',8:'Agosto',9:'Septiembre',10:'Octubre',11:'Noviembre',12:'Diciembre',13:'Enero 2027',14:'Febrero 2027',15:'Marzo 2027',16:'Abril 2027',17:'Mayo 2027',18:'Junio 2027',19:'Julio 2027',20:'Agosto 2027',21:'Septiembre 2027',22:'Octubre 2027',23:'Noviembre 2027',24:'Diciembre 2027'}, KEY={'9': 'sep', '10': 'oct', '11': 'nov', '12': 'dic', '13': 'ene27', '14': 'feb27', '15': 'mar27', '16': 'abr27', '17': 'may27', '18': 'jun27', '19': 'jul27', '20': 'ago27', '21': 'sep27', '22': 'oct27', '23': 'nov27', '24': 'dic27'};
@@ -21759,26 +21784,27 @@ function _usaliTabla(o){
   }
   var body='';
   rows.forEach(function(row){
-    if(row.k==='sec'){ body+='<tr><td colspan="'+(1+per*months.length)+'" style="padding:9px 10px;background:#1c1c1c;color:#fff;font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;position:sticky;left:0">'+row.label+'</td></tr>'; csv.push([row.label]); return; }
+    if(row.k==='sec'){ body+='<tr data-kind="sec"><td colspan="'+(1+per*months.length)+'" style="padding:9px 10px;background:#1c1c1c;color:#fff;font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;position:sticky;left:0">'+row.label+'</td></tr>'; csv.push([row.label]); return; }
     var dark=row.k==='key', bold=(row.k!=='grp'?true:false), bg=dark?'#1D3461':(row.k==='tot'?'#eef2f9':(row.k==='grp'?'#fff':'#fff'));
     var open=!!window._usaliOpen[row.id];
     var lab=row.label; var cur=(row.k==='grp'&&row.kids&&row.kids.length)?'cursor:pointer;':'';
     var tdl='padding:7px 10px;text-align:left;border-bottom:1px solid #eceae5;font-size:13.5px;position:sticky;left:0;z-index:1;background:'+bg+';'+(dark?'color:#fff;':'')+((bold||row.k==='grp')?'font-weight:'+(row.k==='grp'?'700':'800')+';':'');
     var attr=(row.k==='grp'&&row.kids&&row.kids.length)?' data-gid="'+row.id+'" onclick="window._usaliTg(\''+row.id+'\')"':'';
     var arrow=(row.k==='grp'&&row.kids&&row.kids.length)?'<span id="ar-'+row.id+'" style="display:inline-block;width:16px;color:#1D3461">'+(open?'▾':'▸')+'</span>':'';
-    body+='<tr'+attr+' style="'+cur+(dark?'background:#1D3461;color:#fff;':'')+'"><td style="'+tdl+'">'+arrow+lab+'</td>';
+    body+='<tr'+attr+' data-kind="'+row.k+'" data-lab="'+_usaliNorm(lab)+'"'+(row.id?' data-rid="'+row.id+'"':'')+' style="'+cur+(dark?'background:#1D3461;color:#fff;':'')+'"><td style="'+tdl+'">'+arrow+lab+'</td>';
     var csvr=[lab];
     months.forEach(function(m){ var cc=cells(row,m,bg,dark,bold||row.k==='grp'&&false,true); body+=cc.html; csvr=csvr.concat(cc.csv); });
     body+='</tr>'; csv.push(csvr);
     if(row.kids) row.kids.forEach(function(kd){
       var kr={k:'kid',good:row.good,r:kd.r,p:kd.p}; var rowCsv=['    '+kd.label];
-      body+='<tr class="k-'+row.id+'" style="display:'+(open?'':'none')+';background:#fbfaf8"><td style="padding:6px 10px 6px 34px;text-align:left;border-bottom:1px solid #eceae5;font-size:13px;position:sticky;left:0;z-index:1;background:#fbfaf8">'+kd.label+'</td>';
+      body+='<tr class="k-'+row.id+'" data-kind="kid" data-par="'+row.id+'" data-lab="'+_usaliNorm(kd.label)+'" style="display:'+(open?'':'none')+';background:#fbfaf8"><td style="padding:6px 10px 6px 34px;text-align:left;border-bottom:1px solid #eceae5;font-size:13px;position:sticky;left:0;z-index:1;background:#fbfaf8">'+kd.label+'</td>';
       months.forEach(function(m){ var cc=cells(kr,m,'#fbfaf8',false,false,true); body+=cc.html; rowCsv=rowCsv.concat(cc.csv); });
       body+='</tr>'; csv.push(rowCsv);
     });
   });
-  var tbl='<div class="card" style="padding:0;overflow-x:auto;margin-bottom:16px"><table style="width:100%;border-collapse:collapse;min-width:'+(300+per*months.length*120)+'px"><thead>'+h+'</thead><tbody>'+body+'</tbody></table></div>';
-  var barra='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px"><button class="btn btn-sec" onclick="window._usaliTgAll(true)" style="padding:6px 12px;font-size:12.5px">Abrir todas las categorías</button><button class="btn btn-sec" onclick="window._usaliTgAll(false)" style="padding:6px 12px;font-size:12.5px">Cerrar todas</button></div>';
+  var tbl='<div class="card" id="usali-tb-'+pre+'" style="padding:0;overflow-x:auto;margin-bottom:16px"><table style="width:100%;border-collapse:collapse;min-width:'+(300+per*months.length*120)+'px"><thead>'+h+'</thead><tbody>'+body+'</tbody></table></div>';
+  var _q=window._usaliQ||''; var buscador='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><input id="usali-q-'+pre+'" type="search" value="'+_q.replace(/"/g,'&quot;')+'" oninput="window._usaliBuscar(\''+pre+'\',this.value)" placeholder="🔎 Buscar una cuenta o partida, por ejemplo energía, nómina o Atelier" style="flex:1;min-width:260px;max-width:520px;padding:9px 12px;font-size:14px;border:1px solid #1D3461;border-radius:8px"><span id="usali-qi-'+pre+'" style="font-size:13px;color:#5b5a57"></span></div>'; if(_q) setTimeout(function(){ window._usaliBuscar(pre,_q); },0);
+  var barra=buscador+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px"><button class="btn btn-sec" onclick="window._usaliTgAll(true)" style="padding:6px 12px;font-size:12.5px">Abrir todas las categorías</button><button class="btn btn-sec" onclick="window._usaliTgAll(false)" style="padding:6px 12px;font-size:12.5px">Cerrar todas</button></div>';
   window._usaliCsv=csv.map(function(r){ return r.map(function(x){ x=String(x); return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x; }).join(';'); }).join('\n');
   return {html:barra+tbl,csv:window._usaliCsv};
 }
