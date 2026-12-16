@@ -494,10 +494,13 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // ── Auto-actualización: si hay versión nueva publicada, recarga sola ──
-const APP_VERSION = '2026-12-16-tablero-presupuesto-mes-8i8-v11';
+const APP_VERSION = '2026-12-16-presupuesto-2027-plegable-8i8-v12';
 // ── Registro de Cambios estructurales del SO (lo más reciente arriba) ──
 // Cada cambio estructural se documenta aquí: fecha, versión, qué cambió y a quién afecta.
 const CHANGELOG = [
+  { fecha:'2026-12-16', version:'2026-12-16-presupuesto-2027-plegable-8i8-v12', titulo:'Presupuesto 2027: categorias plegables',
+    afecta:'Financiero KL, Informe USALI, Presupuesto 2027, Kubik',
+    detalle:'Sol. Santiago 16-dic. El cuadro del Presupuesto 2027 abre resumido por categoria. Al tocar una categoria (flecha) se despliegan sus cuentas. Botones Abrir todas y Cerrar todas. El buscador abre solo lo que coincide y al borrarlo vuelve a como estaba. No cambia ninguna cifra.' },
   { fecha:'2026-12-16', version:'2026-12-16-tablero-presupuesto-mes-8i8-v11', titulo:'Tablero: presupuesto total de ventas del mes en curso y cuanto falta',
     afecta:'Dashboard seccion Mes actual, Kubik',
     detalle:'Sol. Santiago 16-dic. Debajo de las ventas reales de Kunas aparece el presupuesto total de ventas del mes, lo vendido (alojamiento de Kunas mas Atelier, salas, alimentos y bebidas y otros registrados en el SO, sin Bagatelle), el porcentaje cumplido, cuanto falta y cuanto hay que vender por cada dia que queda, con una barra de avance. Abajo, el detalle de alojamiento (con noches) y otras ventas contra su presupuesto. Si la meta ya se cumplio lo dice. Usa el presupuesto cargado en el Informe USALI. Solo Kubik.' },
@@ -22212,6 +22215,8 @@ function _klUsaliOct(){
 
 // 8i8-v10 (Sol. Santiago 15-dic-2026): Presupuesto 2027 de enero a diciembre, en revision. Lee el presupuesto cargado en _USALI_OFI (meses 13 a 24).
 var _USALI_P27_IND={"13": {"n": 719, "o": 57.1}, "14": {"n": 719, "o": 57.1}, "15": {"n": 756, "o": 60.0}, "16": {"n": 820, "o": 65.1}, "17": {"n": 820, "o": 65.1}, "18": {"n": 882, "o": 70.0}, "19": {"n": 820, "o": 65.1}, "20": {"n": 934, "o": 74.1}, "21": {"n": 971, "o": 77.1}, "22": {"n": 971, "o": 77.1}, "23": {"n": 981, "o": 77.9}, "24": {"n": 981, "o": 77.9}};
+window._p27Tog=function(id){ window._usaliOpen=window._usaliOpen||{}; var o=!window._usaliOpen[id]; window._usaliOpen[id]=o; document.querySelectorAll('#usali-tb-p27 tr.k-'+id).forEach(function(tr){ tr.style.display=o?'':'none'; }); var a=document.getElementById('ar-'+id); if(a) a.textContent=o?'▾':'▸'; };
+window._p27Todas=function(o){ document.querySelectorAll('#usali-tb-p27 tr[data-gid]').forEach(function(tr){ var id=tr.getAttribute('data-gid'); if(!!(window._usaliOpen||{})[id]!==o) window._p27Tog(id); }); };
 function _klUsaliP27(){
   var mc=document.getElementById('main-content'); var st=window._finKLState; var O=_USALI_OFI; var NAVY='#1D3461';
   var M=[13,14,15,16,17,18,19,20,21,22,23,24], MN=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -22219,13 +22224,18 @@ function _klUsaliP27(){
   function f(n){ return _usaliFmt(n); }
   var TD='padding:5px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid #eee;font-size:12.5px', TL='padding:5px 10px;text-align:left;border-bottom:1px solid #eee;font-size:12.5px;position:sticky;left:0;background:inherit';
   var csv=[['Presupuesto 2027 (en revisión)'].concat(MN).concat(['Total 2027'])];
+  var _gid=null, _gn=0; window._usaliOpen=window._usaliOpen||{};
   function row(lab,vals,kind,fmt){
     var tot=(kind==='pct'||kind==='ind')?null:vals.reduce(function(t,v){ return t+v; },0);
     if(kind==='pct'&&fmt) tot=fmt.tot; if(kind==='ind'&&fmt) tot=fmt.tot;
     var fm=function(v){ if(v===null||v===undefined) return ''; if(kind==='pct') return v.toFixed(1).replace('.',',')+'%'; return f(v); };
     var st2=kind==='tot'?'font-weight:800;background:#eef2f9;':(kind==='grp'?'font-weight:800;background:#faf8f3;':(kind==='key'?'font-weight:800;background:#1D3461;color:#fff;':''));
     csv.push([lab].concat(vals.map(function(v){ return kind==='pct'?(v===null?'':v.toFixed(1)):Math.round(v||0); })).concat([kind==='pct'?(tot===null?'':tot.toFixed(1)):Math.round(tot||0)]));
-    return '<tr data-kind="'+(kind==='acc'?'kid':kind)+'" data-lab="'+_usaliNorm(lab)+'" style="'+st2+'"><td style="'+TL+';'+(kind==='acc'?'padding-left:24px;color:#5b5a57':'')+'">'+lab+'</td>'+vals.map(function(v){ return '<td style="'+TD+'">'+fm(v)+'</td>'; }).join('')+'<td style="'+TD+';font-weight:800;border-left:2px solid #1c1c1c">'+fm(tot)+'</td></tr>';
+    var gA=(kind==='grp'&&fmt&&fmt.gid)?fmt.gid:null, op=gA?!!window._usaliOpen[gA]:false;
+    var at=gA?(' data-gid="'+gA+'" data-rid="'+gA+'" onclick="window._p27Tog(\''+gA+'\')"'):(kind==='acc'?(' class="k-'+_gid+'" data-par="'+_gid+'"'):'');
+    var disp=(kind==='acc'&&!window._usaliOpen[_gid])?'display:none;':'';
+    var arrow=gA?'<span id="ar-'+gA+'" style="display:inline-block;width:14px;color:#1D3461">'+(op?'▾':'▸')+'</span>':'';
+    return '<tr data-kind="'+(kind==='acc'?'kid':kind)+'" data-lab="'+_usaliNorm(lab)+'"'+at+' style="'+disp+st2+(gA?'cursor:pointer;':'')+'"><td style="'+TL+';'+(kind==='acc'?'padding-left:30px;color:#5b5a57':'')+'">'+arrow+lab+'</td>'+vals.map(function(v){ return '<td style="'+TD+'">'+fm(v)+'</td>'; }).join('')+'<td style="'+TD+';font-weight:800;border-left:2px solid #1c1c1c">'+fm(tot)+'</td></tr>';
   }
   function sec(t){ csv.push([t]); return '<tr data-kind="sec"><td colspan="14" style="padding:8px 10px;background:#1c1c1c;color:#fff;font-weight:800;font-size:12px;letter-spacing:.04em">'+t+'</td></tr>'; }
   var h='';
@@ -22242,7 +22252,7 @@ function _klUsaliP27(){
   var ing=M.map(function(){ return 0; });
   GI.forEach(function(g){ var acc=O.ing.filter(function(a){ return a.g===g[0]&&!a.adj&&M.some(function(m){ return pv(a,m); }); }); if(!acc.length) return;
     var tv=M.map(function(m){ return acc.reduce(function(t,a){ return t+pv(a,m); },0); }); tv.forEach(function(v,i){ ing[i]+=v; });
-    h+=row(g[1],tv,'grp'); if(acc.length>1||acc[0].n!==g[1]) acc.forEach(function(a){ h+=row(a.n,M.map(function(m){ return pv(a,m); }),'acc'); }); });
+    var hasK=(acc.length>1||acc[0].n!==g[1]); _gid='p27i'+(_gn++); h+=row(g[1],tv,'grp',hasK?{gid:_gid}:null); if(hasK) acc.forEach(function(a){ h+=row(a.n,M.map(function(m){ return pv(a,m); }),'acc'); }); });
   h+=row('Total ingresos',ing,'tot');
   // costos
   h+=sec('COSTOS Y GASTOS DE OPERACIÓN');
@@ -22250,7 +22260,7 @@ function _klUsaliP27(){
   O.grp.forEach(function(g){ var acc=g.acc.filter(function(a){ return !a.adj&&M.some(function(m){ return pv(a,m); }); });
     if(g.n==='Impuestos') acc=acc.filter(function(a){ return a.c==='5152'; });
     if(!acc.length) return; var tv=M.map(function(m){ return acc.reduce(function(t,a){ return t+pv(a,m); },0); }); tv.forEach(function(v,i){ cos[i]+=v; });
-    h+=row(g.n==='Impuestos'?'Contribución al turismo':g.n,tv,'grp'); if(g.n!=='Impuestos') acc.forEach(function(a){ h+=row(a.n,M.map(function(m){ return pv(a,m); }),'acc'); }); });
+    var hasK=(g.n!=='Impuestos'); _gid='p27c'+(_gn++); h+=row(g.n==='Impuestos'?'Contribución al turismo':g.n,tv,'grp',hasK?{gid:_gid}:null); if(hasK) acc.forEach(function(a){ h+=row(a.n,M.map(function(m){ return pv(a,m); }),'acc'); }); });
   h+=row('Total costos y gastos',cos,'tot');
   var gop=ing.map(function(v,i){ return v-cos[i]; }), gT=gop.reduce(function(t,v){ return t+v; },0), iT=ing.reduce(function(t,v){ return t+v; },0);
   h+=row('GOP antes de impuestos',gop,'key');
@@ -22258,7 +22268,7 @@ function _klUsaliP27(){
   window._usaliCsv=csv.map(function(r){ return r.map(function(x){ x=(x===null||x===undefined)?'':String(x); return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x; }).join(';'); }).join('\n');
   var head='<tr><th style="padding:8px 10px;text-align:left;background:#1D3461;color:#fff;font-size:12px;position:sticky;left:0">Pesos colombianos</th>'+MN.map(function(n){ return '<th style="padding:8px;text-align:right;background:#1D3461;color:#fff;font-size:12px">'+n+' 2027</th>'; }).join('')+'<th style="padding:8px;text-align:right;background:#1c1c1c;color:#fff;font-size:12px">Total 2027</th></tr>';
   var q=window._usaliQ||''; if(q) setTimeout(function(){ window._usaliBuscar('p27',q); },0);
-  var buscador='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0 8px"><input id="usali-q-p27" type="search" value="'+q.replace(/"/g,'&quot;')+'" oninput="window._usaliBuscar(\'p27\',this.value)" placeholder="🔎 Buscar una cuenta o partida, por ejemplo energía, nómina o Atelier" style="flex:1;min-width:260px;max-width:520px;padding:9px 12px;font-size:14px;border:1px solid #1D3461;border-radius:8px"><span id="usali-qi-p27" style="font-size:13px;color:#5b5a57"></span><span style="flex:1"></span><button class="btn" onclick="window._usaliDl()" style="padding:8px 14px;font-size:13px">Descargar para Excel</button></div>';
+  var buscador='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0 8px"><input id="usali-q-p27" type="search" value="'+q.replace(/"/g,'&quot;')+'" oninput="window._usaliBuscar(\'p27\',this.value)" placeholder="🔎 Buscar una cuenta o partida, por ejemplo energía, nómina o Atelier" style="flex:1;min-width:260px;max-width:520px;padding:9px 12px;font-size:14px;border:1px solid #1D3461;border-radius:8px"><span id="usali-qi-p27" style="font-size:13px;color:#5b5a57"></span><span style="flex:1"></span><button class="btn" onclick="window._p27Todas(true)" style="padding:8px 14px;font-size:13px">Abrir todas</button><button class="btn" onclick="window._p27Todas(false)" style="padding:8px 14px;font-size:13px">Cerrar todas</button><button class="btn" onclick="window._usaliDl()" style="padding:8px 14px;font-size:13px">Descargar para Excel</button></div>';
   var aviso='<div style="border:2px solid #c77700;background:#fff6e5;border-radius:10px;padding:12px 16px;margin:10px 0 4px"><div style="font-weight:800;color:#8a5200;font-size:15px">⚠️ Presupuesto en revisión</div><div style="font-size:13px;color:#1c1c1c;margin-top:4px">Estas cifras son el presupuesto 2027 recibido el 15 de diciembre de 2026 y pueden cambiar. No es un presupuesto aprobado.</div>'
     +'<details style="margin-top:6px"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:#8a5200">Puntos en revisión</summary><ul style="font-size:12.5px;margin:6px 0 0 18px;padding:0;line-height:1.6">'
     +'<li>En agosto la tarifa promedio sube 21%, de '+f(alo[6]/nn[6])+' a '+f(alo[7]/nn[7])+'.</li>'
@@ -22267,7 +22277,7 @@ function _klUsaliP27(){
     +'<li>No incluye el arrendamiento del local ni el ICA, que van por debajo del GOP.</li>'
     +'</ul></details></div>';
   mc.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:2px"><div class="page-title" style="margin-bottom:0">💰 Presupuesto 2027 <span style="font-size:13px;font-weight:800;color:#8a5200;background:#fff6e5;border:1px solid #c77700;border-radius:20px;padding:3px 10px;vertical-align:middle">EN REVISIÓN</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+_klUsaliTog('p27')+_klTabBar(st)+'</div></div>'
-    +'<p style="color:var(--gris-t);font-size:13px;margin:4px 0 0">Kubik Living 8i8, solo operación, de enero a diciembre 2027, hasta el GOP antes de impuestos. Cifras completas en pesos.</p>'
+    +'<p style="color:var(--gris-t);font-size:13px;margin:4px 0 0">Kubik Living 8i8, solo operación, de enero a diciembre 2027, hasta el GOP antes de impuestos. Cifras completas en pesos. Toque una categoría (▸) para ver sus cuentas.</p>'
     +aviso+buscador+'<div class="card" id="usali-tb-p27" style="padding:0;overflow-x:auto;margin-bottom:16px"><table style="border-collapse:collapse;width:100%;min-width:1700px">'+'<thead>'+head+'</thead><tbody>'+h+'</tbody></table></div>';
 }
 function _klUsali(){
