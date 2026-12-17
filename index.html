@@ -494,10 +494,13 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // ── Auto-actualización: si hay versión nueva publicada, recarga sola ──
-const APP_VERSION = '2026-12-16-presupuesto-2027-plegable-8i8-v12';
+const APP_VERSION = '2026-12-16-ppto-aloj-en-vivo-8i8-v13';
 // ── Registro de Cambios estructurales del SO (lo más reciente arriba) ──
 // Cada cambio estructural se documenta aquí: fecha, versión, qué cambió y a quién afecta.
 const CHANGELOG = [
+  { fecha:'2026-12-16', version:'2026-12-16-ppto-aloj-en-vivo-8i8-v13', titulo:'Tablero de presupuesto: Alojamiento vendido ahora se actualiza solo',
+    afecta:'Dashboard, tablero Presupuesto de ventas del mes, Kubik',
+    detalle:'Sol. Santiago 16-dic. El renglon Alojamiento del tablero de presupuesto ya no depende de subir a mano el archivo de Kunas en Importar Kunas (quedaba congelado hasta la proxima carga). Ahora consulta en vivo las reservas del Sistema Operativo cada vez que se abre el Dashboard: mismo criterio de antes (reservas no canceladas, contadas por noche dentro del mes, incluidas las que aun no llegan). Limitacion conocida: una reserva combinada (dos aptos, una sola estadia) que quedo en el SO con la tarifa completa repetida en cada fila en vez de repartida se sigue contando doble hasta corregirse caso por caso.' },
   { fecha:'2026-12-16', version:'2026-12-16-presupuesto-2027-plegable-8i8-v12', titulo:'Presupuesto 2027: categorias plegables',
     afecta:'Financiero KL, Informe USALI, Presupuesto 2027, Kubik',
     detalle:'Sol. Santiago 16-dic. El cuadro del Presupuesto 2027 abre resumido por categoria. Al tocar una categoria (flecha) se despliegan sus cuentas. Botones Abrir todas y Cerrar todas. El buscador abre solo lo que coincide y al borrarlo vuelve a como estaba. No cambia ninguna cifra.' },
@@ -4635,6 +4638,7 @@ async function renderDashboard() {
   const _vmInfo = await _ventasMesInfo(monthStart, monthEnd, EDIFICIO_ACTIVO, ventasMes);
   // v267: ventas reales del mes desde el último archivo de Kunas cargado (Importar Kunas)
   let _kuMes = null; try{ if(window._kuResumenMes) _kuMes = await window._kuResumenMes(now.getFullYear(), now.getMonth()+1); }catch(_e){ _kuMes = null; }
+  let _kuMesSO = null; try{ if(EDIFICIO_ACTIVO==='kubik' && window._pptoAlojSO) _kuMesSO = await window._pptoAlojSO(now.getFullYear(), now.getMonth()+1); }catch(_e2){ _kuMesSO = null; }
   const _kuHoras = (_kuMes && _kuMes.importado) ? Math.round((Date.now()-new Date(_kuMes.importado).getTime())/36e5) : null;
   // Variante por habitaciones (incluye A) — aptosFull
   const _fullSet = new Set(EB().aptosFull);
@@ -4894,7 +4898,7 @@ async function renderDashboard() {
     <!-- MES -->
     <div style="font-size:10px;font-weight:700;color:var(--gris-t);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">MES ACTUAL — ${['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][now.getMonth()]} ${year}</div>
     ${_kuMes ? `<div style="background:#ecfdf3;border:1px solid #6cc596;border-radius:8px;padding:14px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:18px;align-items:center"><div><div style="font-size:11px;font-weight:700;color:#166534;text-transform:uppercase;letter-spacing:.5px">Ventas reales del mes · Kunas</div><div style="font-size:28px;font-weight:800;color:#14532d">$${fmtNum(Math.round(_kuMes.total))}</div><div style="font-size:12px;color:#166534">${_kuMes.n} reservas confirmadas · contado por noche dentro del mes</div></div><div style="font-size:12px;color:${_kuHoras>24?'#b91c1c':'#166534'}">Corte de Kunas: ${new Date(_kuMes.importado).toLocaleString('es-CO')}${_kuHoras>24?' · <b>tiene más de un día, cargue uno nuevo en Importar Kunas</b>':''}<br>Las demás cifras de dinero de esta sección salen del Sistema Operativo y son de referencia.</div></div>` : `<div style="background:#fff4e5;border:1px solid #f0b46a;border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#7a4b00"><b>ℹ️ Las ventas reales del mes están en Kunas.</b> Cargue el archivo de reservas de Kunas en el módulo Importar Kunas para verlas aquí. Las cifras de dinero de esta sección salen del Sistema Operativo y son de referencia.</div>`}
-    ${(EDIFICIO_ACTIVO==='kubik' && window._pptoMesBox) ? window._pptoMesBox(now.getFullYear(), now.getMonth()+1, _kuMes, (vSalas||0)+(vEvAlim||0)+(vAtelier||0)+(vConsumos||0)+(vOtros||0)) : ''}
+    ${(EDIFICIO_ACTIVO==='kubik' && window._pptoMesBox) ? window._pptoMesBox(now.getFullYear(), now.getMonth()+1, (_kuMesSO||_kuMes), (vSalas||0)+(vEvAlim||0)+(vAtelier||0)+(vConsumos||0)+(vOtros||0)) : ''}
     <div class="kpi-grid" style="margin-bottom:22px">
       <div class="kpi k-azul">
         <div class="kpi-lbl">Ocupación del mes</div>
@@ -21710,6 +21714,38 @@ _usaliAdjust();
 // 8i8-v11 (Sol. Santiago 16-dic-2026): presupuesto del mes en curso en el tablero, para ver cuanto falta.
 // Compara la venta de alojamiento del mes en Kunas (contada por noche, solo confirmadas) con el presupuesto de alojamiento (cuenta 4135).
 var _USALI_NOCHES_P={"8": 378, "9": 405, "10": 467, "11": 566, "12": 640, "13": 719, "14": 719, "15": 756, "16": 820, "17": 820, "18": 882, "19": 820, "20": 934, "21": 971, "22": 971, "23": 981, "24": 981};
+// 8i8-v13 (Sol. Santiago 16-dic-2026): alojamiento del tablero de presupuesto, en vivo desde el SO
+// (antes dependia de subir a mano el archivo de Kunas en Importar Kunas, que quedaba congelado hasta
+// la proxima carga). Mismo criterio que antes: todas las reservas confirmadas (no CANCELADA), contadas
+// por noche dentro del mes, aunque el huesped aun no llegue. Limitacion conocida: una reserva combinada
+// (dos aptos, una sola estadia) que en el SO quedo con la tarifa completa repetida en cada fila, en vez
+// de repartida, se cuenta doble aqui hasta que se corrija caso por caso (igual que antes de esta funcion).
+window._pptoAlojSO=async function(Y,M){
+  try{
+    var ini=Y+'-'+String(M).padStart(2,'0')+'-01';
+    var fin=new Date(Date.UTC(M===12?Y+1:Y,M===12?0:M,1)).toISOString().slice(0,10);
+    var R=window._sbFromRaw, rows=[], o=0;
+    while(true){
+      var q=await R('reservas').select('checkin,checkout,tarifa,estado_pago')
+        .eq('edificio','kubik').lt('checkin',fin).gt('checkout',ini)
+        .neq('estado_pago','CANCELADA').range(o,o+999);
+      if(q.error) return null;
+      rows=rows.concat(q.data||[]);
+      if(!q.data||q.data.length<1000) break; o+=1000;
+    }
+    var iniMs=Date.parse(ini+'T00:00:00Z'), finMs=Date.parse(fin+'T00:00:00Z');
+    var total=0, noches=0, n=0;
+    rows.forEach(function(r){
+      if(!r.checkin||!r.checkout) return;
+      var ciMs=Date.parse(String(r.checkin).slice(0,10)+'T00:00:00Z');
+      var coMs=Date.parse(String(r.checkout).slice(0,10)+'T00:00:00Z');
+      var desde=Math.max(ciMs,iniMs), hasta=Math.min(coMs,finMs);
+      var noc=Math.round((hasta-desde)/86400000);
+      if(noc>0){ total+=(Number(r.tarifa)||0)*noc; noches+=noc; n++; }
+    });
+    return {total:total, noches:noches, n:n, importado:new Date().toISOString(), live:true};
+  }catch(e){ return null; }
+};
 window._pptoMesBox=function(Y,M,ku,otras){
   try{
     var k=String((Y-2026)*12+M); var O=_USALI_OFI; var p=function(x){ return (x.p&&x.p[k])||0; };
@@ -21732,7 +21768,7 @@ window._pptoMesBox=function(Y,M,ku,otras){
       h+='<table style="font-size:12.5px;margin-top:10px;border-collapse:collapse"><tr style="color:#5b5a57;font-size:11px;text-transform:uppercase"><td></td><td style="padding:0 8px;text-align:right">Presupuesto</td><td style="padding:0 8px;text-align:right">Vendido</td><td style="padding:0 8px;text-align:right">%</td><td></td><td></td></tr>'
         +ln('Alojamiento (Kunas)',ku.total,pA,(ku.noches?ku.noches+' de '+pN+' noches':''))
         +ln('Otras ventas (Atelier, salas, A&amp;B, otros)',vO,pO,'')+'</table>';
-      h+='<div style="font-size:11px;color:#5b5a57;margin-top:6px">Alojamiento = reservas confirmadas en Kunas contadas por noche dentro del mes, incluidas las que aún no llegan. Otras ventas = lo registrado este mes en el Sistema Operativo, sin Bagatelle. Presupuesto vigente del Informe USALI.</div>';
+      h+='<div style="font-size:11px;color:#5b5a57;margin-top:6px">Alojamiento = reservas confirmadas en el Sistema Operativo (no canceladas), contadas por noche dentro del mes, incluidas las que aún no llegan; se actualiza solo, en vivo. Otras ventas = lo registrado este mes en el Sistema Operativo, sin Bagatelle. Presupuesto vigente del Informe USALI.</div>';
     } else {
       h+='</div><div style="font-size:12px;color:#7a4b00;margin-top:8px">Cargue el archivo de Kunas en Importar Kunas para ver cuánto falta.</div>';
     }
