@@ -19476,8 +19476,18 @@ window._kbAlojaMes = async function(ini, fin){
   fg.forEach(function(x){ if(/ANUL/i.test(x.estado||'')||skG[x.numero]) return; var nc=/NOTA/i.test(x.estado||''); (Array.isArray(x.lineas)?x.lineas:[]).forEach(function(l){ if(!(/alojamiento|canon/i.test(String(l.concepto||''))||/alquiler\s+apto/i.test(String(l.desc||'')))) return; var v=Number(l.valor)||0; if(nc&&v>0) v=-v; var a=window._kbRepartoMeses(l,x.fecha); facG+=v*(a[mesSel]||0); }); });
   var pendAb=0, cerrSin=[]; Object.keys(out.porRes).forEach(function(id){ var p=out.porRes[id]; if(!p.cerrada) pendAb+=p.pend; else if(p.sinFactura&&p.rack>0) cerrSin.push(Object.assign({id:id},p)); });
   out.facturado=facG; out.pendiente=pendAb; out.cerradasSinFactura=cerrSin; out.total=facG+pendAb;
-  // v231 (Sol. Santiago 20-nov "pon la cifra que es"): en el MES EN CURSO el alojamiento es lo DEVENGADO por el rack (noches dormidas y por dormir con su tarifa). Las facturas por adelantado (381, 380, 379...) cubren dias de diciembre y NO se cuentan enteras en noviembre. Lo facturado queda aparte como referencia. Meses cerrados: igual que antes.
-  if(mesSel===TODAY.slice(0,7)){ var _rkTot=0; rows.forEach(function(r){ _rkTot+=Number(r.tarifa)||0; }); out.totalPorFacturas=out.total; out.total=Math.round(_rkTot); out.fuenteRack=true; }
+  // v231 (Sol. Santiago 20-nov "pon la cifra que es"): en el MES EN CURSO el alojamiento es lo DEVENGADO (noches dormidas y por dormir con su tarifa). Las facturas por adelantado (381, 380, 379...) cubren dias de diciembre y NO se cuentan enteras en noviembre. Lo facturado queda aparte como referencia. Meses cerrados: igual que antes.
+  // v240 (Sol. Santiago 17-dic "tiene que ser igual"): el devengado del mes en curso se toma de _pptoAlojSO (mismo cálculo que la tarjeta Presupuesto: TODAS las reservas de 'reservas', prorrateadas por noche dentro del mes), para que ambas tarjetas siempre muestren la misma cifra. Antes se recalculaba aparte desde 'rack', que podía quedar con menos reservas que 'reservas' y desactualizar la cifra. fac/pend/porRes/cerradasSinFactura de arriba no cambian, siguen sirviendo para Salud de los datos y Facturado del mes.
+  if(mesSel===TODAY.slice(0,7)){
+    out.totalPorFacturas=out.total;
+    var _rkTot=0; rows.forEach(function(r){ _rkTot+=Number(r.tarifa)||0; });
+    try{
+      var _Yr=+mesSel.slice(0,4), _Mo=+mesSel.slice(5,7);
+      var _pA=window._pptoAlojSO?await window._pptoAlojSO(_Yr,_Mo):null;
+      out.total = (_pA && _pA.total!=null) ? Math.round(_pA.total) : Math.round(_rkTot);
+    }catch(_eRk){ out.total=Math.round(_rkTot); }
+    out.fuenteRack=true;
+  }
   // Mes ya conciliado por el contador → manda la conciliación (config kb_ventas_conciliadas)
   try{ var cc=await R('config').select('valor').eq('id','kb_ventas_conciliadas').maybeSingle(); var cj=JSON.parse((cc.data&&cc.data.valor)||'{}'); if(cj[mesSel]&&cj[mesSel].aloja){ out.conciliado=Number(cj[mesSel].aloja); out.fuenteConc=cj[mesSel].fuente||'Conciliación del contador'; out.total=out.conciliado; } }catch(_eC){}
   window._kbAlojaCache[ck]={t:Date.now(),v:out}; return out;
