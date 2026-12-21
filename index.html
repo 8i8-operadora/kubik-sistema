@@ -597,6 +597,7 @@ const CHANGELOG = [
   { fecha:'2026-11-28', version:'2026-11-28-usali-octubre-v242', titulo:'Informe USALI con las cifras reales del cierre de octubre 2026',
     afecta:'Financiero KL, pestaña Informe USALI',
     detalle:'La pestaña Informe USALI ahora muestra el cierre contable real de octubre de 8i8 Operadora (ingreso devengado $243.343.766, GOP del cierre $34.584.233, utilidad neta $16.070.233), por departamento y gastos no distribuidos, con la conciliación devengado contra contabilidad y el cierre contra el preliminar del 29 de octubre. La asignación a departamentos es propuesta de presentación. El botón Ejemplo conserva el informe ilustrativo. Solo lectura: no escribe en ninguna tabla.' },
+  { fecha:'2026-12-20', version:'2026-12-20-turnover-cko-cki-v241', titulo:'Informes CKO y CKI en día de cambio de huésped: cada uno trae a la persona correcta', afecta:'Informe CKO (autollenado) e Informe CKI (autollenado)', detalle:'Sol. Cristian Segura (10-dic): cuando un apto tiene salida y entrada el mismo día, el Informe CKO traía al huésped que ingresa y el Informe CKI al que sale. Ahora el CKO toma al huésped que sale (descarta la fila de hoy si es de quien llega hoy) y el CKI toma al que llega (descarta la fila de quien sale hoy y, si no queda otra, usa la reserva). No escribe ni cambia ningún dato.' },
   { fecha:'2026-11-28', version:'2026-11-28-solicitudes-kubik-v240', titulo:'Solicitudes Kubik: reservas canceladas en Información de la Semana, idioma de Bienvenidas, celulares de EE.UU. y registro de correos de manual y folleto',
     afecta:'Información de la Semana, Bienvenidas, CKI (manual y folleto)',
     detalle:'(1) Información de la Semana ya no muestra como CKI una reserva cancelada: si para ese apto y fecha solo hay reservas canceladas y el rack no tiene al huésped, la fila se retira (queda como Reemplazado, no se borra). (2) Bienvenidas guarda el idioma que se elige y lo recuerda; si se cambia a mano, el celular ya no lo pisa. (3) Un celular de 10 dígitos que no empieza por 3 se toma como EE.UU. o Canadá (+1) en lugar de rechazarlo. (4) Cada correo de manual y folleto del CKI queda registrado en config (envio_docs_...) con destinatario, quién lo envió y si salió bien o falló. Las copias de control a recepcion y admin1 a admin4 siguen igual.' },
@@ -24219,8 +24220,9 @@ async function ckiAutollenar(){
     // en vez del que está llegando. Se excluye "Check-out hoy" de este match: así, en turnover, cae
     // al fallback de abajo (reservas), que sí ordena por checkin descendente y trae al que ingresa.
     var d=null;
-    var r=await sb.from('rack').select('huesped,nombre,apellido1,apellido2,checkin,checkout,canal,tarifa,tarifa_usd,moneda,empresa,tratamiento,telefono,estado').eq('edificio',EDIFICIO_ACTIVO).eq('apto',apto).eq('fecha',fecha).not('estado','in','("Libre","Check-out hoy")').limit(1);
-    if(r.data&&r.data[0]) d=r.data[0];
+    var r=await sb.from('rack').select('huesped,nombre,apellido1,apellido2,checkin,checkout,canal,tarifa,tarifa_usd,moneda,empresa,tratamiento,telefono,estado').eq('edificio',EDIFICIO_ACTIVO).eq('apto',apto).eq('fecha',fecha).not('estado','in','("Libre","Check-out hoy")').limit(3);
+    // v241 (Sol. Cristian Segura 10-dic): en turnover no tomar la fila de quien SALE ese día (checkout = fecha); si solo hay esa, cae a reservas.
+    if(r.data&&r.data.length) d=r.data.find(function(x){ return !(x.checkout && String(x.checkout).slice(0,10)===fecha); })||null;
     // 2) fallback: reserva cuyo rango incluya la fecha (también cubre turnover, y si hay reservas
     // duplicadas con el mismo checkin, desempata por la más reciente creada — Sol. Luis Guzman).
     if(!d){ var rv=await sb.from('reservas').select('nombre,checkin,checkout,canal,tarifa,tarifa_usd,moneda,empresa').eq('edificio',EDIFICIO_ACTIVO).eq('apto',apto).lte('checkin',fecha).gte('checkout',fecha).order('checkin',{ascending:false}).order('created_at',{ascending:false}).limit(1); if(rv.data&&rv.data[0]){ d=rv.data[0]; d.huesped=d.nombre; } }
@@ -24894,8 +24896,9 @@ async function cargarTotalCKO(force){
   try{
     const apto=document.getElementById('cko-apto')?.value; if(!apto) return;
     const d=new Date(TODAY+'T00:00:00'); d.setDate(d.getDate()-120); const desde=d.toISOString().split('T')[0];
-    const { data } = await sb.from('rack').select('fecha,tarifa,huesped,nombre,apellido1,apellido2,canal,estado,telefono,iva').eq('apto',apto).eq('edificio',EDIFICIO_ACTIVO).gte('fecha',desde).lte('fecha',TODAY).neq('estado','Libre').order('fecha',{ascending:false});
-    const rows=(data||[]).filter(r=>(r.huesped||'').trim());
+    const { data } = await sb.from('rack').select('fecha,tarifa,huesped,nombre,apellido1,apellido2,canal,estado,telefono,iva,checkin,checkout').eq('apto',apto).eq('edificio',EDIFICIO_ACTIVO).gte('fecha',desde).lte('fecha',TODAY).neq('estado','Libre').order('fecha',{ascending:false});
+    // v241 (Sol. Cristian Segura 10-dic): en día de turnover el rack de HOY trae al huésped que ENTRA; el CKO debe tomar al que SALE (el de ayer hacia atrás). Se descarta la fila de hoy si es de alguien que llega hoy y no se va hoy.
+    const rows=(data||[]).filter(r=>(r.huesped||'').trim()).filter(r=>!(r.fecha===TODAY && r.checkin && String(r.checkin).slice(0,10)===TODAY && !(r.checkout && String(r.checkout).slice(0,10)===TODAY)));
     if(!rows.length){ const aEl=document.getElementById('cko-aloja'); if(aEl) aEl.value=0; const nEl=document.getElementById('cko-noches'); if(nEl) nEl.value=0; if(force){ ['cko-nombre','cko-apellido1','cko-apellido2','cko-tel','cko-canal'].forEach(function(id){var e=document.getElementById(id); if(e) e.value='';}); } return; }
     const hRef=(rows[0].huesped||'').trim().toLowerCase();
     let total=0, noches=0, prev=null;
