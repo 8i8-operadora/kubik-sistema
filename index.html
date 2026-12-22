@@ -597,6 +597,7 @@ const CHANGELOG = [
   { fecha:'2026-11-28', version:'2026-11-28-usali-octubre-v242', titulo:'Informe USALI con las cifras reales del cierre de octubre 2026',
     afecta:'Financiero KL, pestaña Informe USALI',
     detalle:'La pestaña Informe USALI ahora muestra el cierre contable real de octubre de 8i8 Operadora (ingreso devengado $243.343.766, GOP del cierre $34.584.233, utilidad neta $16.070.233), por departamento y gastos no distribuidos, con la conciliación devengado contra contabilidad y el cierre contra el preliminar del 29 de octubre. La asignación a departamentos es propuesta de presentación. El botón Ejemplo conserva el informe ilustrativo. Solo lectura: no escribe en ninguna tabla.' },
+  { fecha:'2026-12-21', version:'2026-12-21-ventas-sin-canceladas-v242', titulo:'Dashboard: las reservas canceladas ya no suman en las ventas de alojamiento del mes', afecta:'Dashboard Kubik (Vendido para el mes, Presupuesto, Ventas por categoría)', detalle:'Auditoría Kunas contra SO: el cálculo de alojamiento del mes (_pptoAlojSO) solo excluía las reservas con estado de pago CANCELADA, y las canceladas desde el módulo de Reservas quedan con fecha de cancelación pero estado Pendiente, así que seguían sumando. En diciembre eran 6 reservas (Natali Nagles, Cozy Apartments 704, Augustin Cubillos, Antonio Fernando Ferreira, Laszlo Godor y Claudia Franco 402), cerca de $19,4 M de ventas de más. Ahora se excluyen también las que tienen fecha de cancelación. No escribe ni cambia ningún dato.' },
   { fecha:'2026-12-20', version:'2026-12-20-turnover-cko-cki-v241', titulo:'Informes CKO y CKI en día de cambio de huésped: cada uno trae a la persona correcta', afecta:'Informe CKO (autollenado) e Informe CKI (autollenado)', detalle:'Sol. Cristian Segura (10-dic): cuando un apto tiene salida y entrada el mismo día, el Informe CKO traía al huésped que ingresa y el Informe CKI al que sale. Ahora el CKO toma al huésped que sale (descarta la fila de hoy si es de quien llega hoy) y el CKI toma al que llega (descarta la fila de quien sale hoy y, si no queda otra, usa la reserva). No escribe ni cambia ningún dato.' },
   { fecha:'2026-11-28', version:'2026-11-28-solicitudes-kubik-v240', titulo:'Solicitudes Kubik: reservas canceladas en Información de la Semana, idioma de Bienvenidas, celulares de EE.UU. y registro de correos de manual y folleto',
     afecta:'Información de la Semana, Bienvenidas, CKI (manual y folleto)',
@@ -21739,7 +21740,7 @@ window._pptoAlojSO=async function(Y,M){
     while(true){
       var q=await R('reservas').select('checkin,checkout,tarifa,estado_pago')
         .eq('edificio','kubik').lt('checkin',fin).gt('checkout',ini)
-        .neq('estado_pago','CANCELADA').range(o,o+999);
+        .neq('estado_pago','CANCELADA').is('cancelada_at',null).range(o,o+999);
       if(q.error) return null;
       rows=rows.concat(q.data||[]);
       if(!q.data||q.data.length<1000) break; o+=1000;
