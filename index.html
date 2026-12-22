@@ -494,10 +494,13 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // ── Auto-actualización: si hay versión nueva publicada, recarga sola ──
-const APP_VERSION = '2026-12-16-ppto-aloj-en-vivo-8i8-v13';
+const APP_VERSION = '2026-12-22-aloj-facturado-vs-pendiente-8i8-v14';
 // ── Registro de Cambios estructurales del SO (lo más reciente arriba) ──
 // Cada cambio estructural se documenta aquí: fecha, versión, qué cambió y a quién afecta.
 const CHANGELOG = [
+  { fecha:'2026-12-22', version:'2026-12-22-aloj-facturado-vs-pendiente-8i8-v14', titulo:'Dashboard: Alojamiento separado en cubierto con factura y por facturar',
+    afecta:'Dashboard, tabla Ventas del mes por categoria (Kubik, mes en curso). Solo muestra; no escribe ningun dato ni cambia el total.',
+    detalle:'Sol. Santiago 22-dic. Debajo de Alojamiento aparecen dos renglones que suman exactamente el mismo valor: Ya cubierto con factura y Por facturar, calculados reserva por reserva (noches del mes por tarifa del SO contra lo facturado en NH para esa reserva en el mes). Si una factura trae un numero de reserva que no existe en el SO, se enlaza por apto y fechas. Lo facturado por encima de lo devengado en el SO, o sin reserva enlazada, es venta y va en su propio concepto Facturados por revisar, que suma al total, para conciliar con Contabilidad. Cada renglon es clicable y abre el detalle por reserva.' },
   { fecha:'2026-12-16', version:'2026-12-16-ppto-aloj-en-vivo-8i8-v13', titulo:'Tablero de presupuesto: Alojamiento vendido ahora se actualiza solo',
     afecta:'Dashboard, tablero Presupuesto de ventas del mes, Kubik',
     detalle:'Sol. Santiago 16-dic. El renglon Alojamiento del tablero de presupuesto ya no depende de subir a mano el archivo de Kunas en Importar Kunas (quedaba congelado hasta la proxima carga). Ahora consulta en vivo las reservas del Sistema Operativo cada vez que se abre el Dashboard: mismo criterio de antes (reservas no canceladas, contadas por noche dentro del mes, incluidas las que aun no llegan). Limitacion conocida: una reserva combinada (dos aptos, una sola estadia) que quedo en el SO con la tarifa completa repetida en cada fila en vez de repartida se sigue contando doble hasta corregirse caso por caso.' },
@@ -4692,7 +4695,9 @@ async function renderDashboard() {
     }
   }catch(_e){}
   const vAlojamiento = ventasMes;
-  const vTotalCat = vAlojamiento + vSalas + vEvAlim + vAtelier + vConsumos + vOtros + vBag;
+  let _afp=null; if(EDIFICIO_ACTIVO==='kubik' && monthStart.slice(0,7)===TODAY.slice(0,7)){ try{ _afp=await window._kbAlojFacPend(monthStart, monthEnd); }catch(_eAFP){ _afp=null; } }
+  const vPorRev = _afp ? Math.round((_afp.exceso||0)+(_afp.sinEnlazar||0)) : 0; // v14: facturado de alojamiento por revisar (es venta: lo facturado manda)
+  const vTotalCat = vAlojamiento + vSalas + vEvAlim + vAtelier + vConsumos + vOtros + vBag + vPorRev;
 
   // v131 (Sol. Santiago): en el detalle de Alojamiento, mostrar el # de factura de cada reserva.
   // Reserva (rack.reserva_id) → reservas.num_reserva → facturas.num_reserva (notas crédito incluidas).
@@ -4785,8 +4790,12 @@ async function renderDashboard() {
       bagatelle:{ titulo:'🍽️ Bagatelle pendiente de facturar (estimado)', color:'#7C3AED', fuente:'Comandas de Bagatelle menos lo ya facturado como restaurante. Estimado: confirmar con Contabilidad', items:_bagDet },
       otros:    { titulo:(EDIFICIO_ACTIVO==='kubik'?'📋 Otros conceptos facturados':'📋 Otros cargos'), color:'#92400E', fuente:(EDIFICIO_ACTIVO==='kubik'?'Facturas de NH con concepto Otros · por revisar con Contabilidad':'Listado de cargos'), items:_ord(otros) },
     };
+    if(_afp){ window._dashDet.alojpor={ titulo:'🧾 Alojamiento por facturar', color:'#B45309', fuente:'Reservas del mes: devengado en el SO menos lo facturado en NH para esa reserva en el mes', items:_afp.itemsPor }; window._dashDet.alojexc={ titulo:'🔎 Facturado por encima de lo devengado en el SO', color:'#92400E', fuente:'Facturas de alojamiento de NH que superan lo que el SO tiene devengado en el mes, o que no se pudieron enlazar a una reserva. Son venta (lo facturado manda) y suman al total; por conciliar con Contabilidad.', items:_afp.itemsExc }; }
   })();
 
+  const _afpRows = ()=>{ const _s=(lbl,val,col,key,nota)=>`<tr onclick="_ventasDetalle('${key}')" style="cursor:pointer;background:#FBFAF9" title="Clic para ver el detalle" onmouseover="this.style.background='#F3F0ED'" onmouseout="this.style.background='#FBFAF9'"><td style="padding:5px 10px 5px 28px;border-bottom:1px solid #EEE;font-size:12px;color:#555">↳ ${lbl} <span style="color:var(--gris-t);font-size:11px">▸ ver detalle</span>${nota?`<div style="font-size:10px;color:var(--gris-t)">${nota}</div>`:''}</td><td style="padding:5px 10px;border-bottom:1px solid #EEE;text-align:right;font-size:12px;font-weight:600;color:${col}">$${fmtNum(Math.round(val))}</td><td style="padding:5px 10px;border-bottom:1px solid #EEE;text-align:right;color:var(--gris-t);font-size:11px">${vAlojamiento>0?Math.round(val/vAlojamiento*100):0}% del aloj.</td></tr>`;
+    const _sinC=`<tr><td style="padding:5px 10px 5px 28px;border-bottom:1px solid #EEE;font-size:12px;color:#555">↳ Ya cubierto con factura</td><td style="padding:5px 10px;border-bottom:1px solid #EEE;text-align:right;font-size:12px;font-weight:600;color:#1F7A3D">$${fmtNum(Math.round(_afp.cubierto))}</td><td style="padding:5px 10px;border-bottom:1px solid #EEE;text-align:right;color:var(--gris-t);font-size:11px">${vAlojamiento>0?Math.round(_afp.cubierto/vAlojamiento*100):0}% del aloj.</td></tr>`;
+    return _sinC + _s('Por facturar', _afp.porFacturar, '#B45309', 'alojpor', 'Cubierto + por facturar = Alojamiento. Estimado: tarifa del SO por noche contra lo facturado en NH.') ; };
   const _catRow = (lbl,val,col,key)=>`<tr onclick="_ventasDetalle('${key}')" style="cursor:pointer" title="Clic para ver el detalle" onmouseover="this.style.background='#F7F5F3'" onmouseout="this.style.background=''"><td style="padding:7px 10px;border-bottom:1px solid #EEE">${lbl} <span style="color:var(--gris-t);font-size:11px">▸ ver detalle</span></td><td style="padding:7px 10px;border-bottom:1px solid #EEE;text-align:right;font-weight:600;color:${col||'#1a1a1a'}">$${fmtNum(val)}</td><td style="padding:7px 10px;border-bottom:1px solid #EEE;text-align:right;color:var(--gris-t);font-size:12px">${vTotalCat>0?Math.round(val/vTotalCat*100):0}%</td></tr>`;
 
   // ── NOVEDADES ─────────────────────────────────────────────
@@ -4949,12 +4958,14 @@ async function renderDashboard() {
           </tr></thead>
           <tbody>
             ${_catRow('🛏️ Alojamiento', vAlojamiento, '#1F7A3D', 'aloj')}
+            ${_afp ? _afpRows() : ''}
             ${_catRow('🤝 Salas de juntas (primer piso)', vSalas, '#1D3461', 'salas')}
             ${_catRow(EDIFICIO_ACTIVO==='kubik'?'🍽️ Alimentación / consumos de eventos':'🍽️ Alimentación, consumos, personal y tasa de eventos', vEvAlim, '#7C3AED', 'evalim')}
             ${EDIFICIO_ACTIVO==='kubik' ? _catRow('🎨 Atelier (último piso)', vAtelier, '#0f766e', 'atelier') : ''}
             ${_catRow('🧴 Consumos de huéspedes', vConsumos, '#B8963E', 'consumos')}
             ${(EDIFICIO_ACTIVO==='kubik' && vBag>0) ? _catRow('🍽️ Bagatelle pendiente de facturar (estimado)', vBag, '#7C3AED', 'bagatelle') : ''}
             ${_catRow(EDIFICIO_ACTIVO==='kubik'?'📋 Otros conceptos facturados (por revisar con Contabilidad)':'📋 Otros cargos (minibar, varios, lavandería, transporte)', vOtros, '#92400E', 'otros')}
+            ${vPorRev>0 ? _catRow('🔎 Facturados por revisar (alojamiento facturado que supera lo devengado o sin reserva enlazada)', vPorRev, '#92400E', 'alojexc') : ''}
           </tbody>
           <tfoot><tr>
             <td style="padding:10px;font-weight:800;border-top:2px solid #1a1a1a">TOTAL VENTAS DEL MES</td>
@@ -19493,6 +19504,38 @@ window._kbAlojaMes = async function(ini, fin){
   // Mes ya conciliado por el contador → manda la conciliación (config kb_ventas_conciliadas)
   try{ var cc=await R('config').select('valor').eq('id','kb_ventas_conciliadas').maybeSingle(); var cj=JSON.parse((cc.data&&cc.data.valor)||'{}'); if(cj[mesSel]&&cj[mesSel].aloja){ out.conciliado=Number(cj[mesSel].aloja); out.fuenteConc=cj[mesSel].fuente||'Conciliación del contador'; out.total=out.conciliado; } }catch(_eC){}
   window._kbAlojaCache[ck]={t:Date.now(),v:out}; return out;
+};
+
+// v14 (Sol. Santiago 22-dic-2026): alojamiento del mes separado en CUBIERTO CON FACTURA y POR FACTURAR, reserva por reserva.
+// devengado(reserva) = noches del mes x tarifa del SO. facturado(reserva) = lineas de alojamiento/canon de NH repartidas al mes y enlazadas por numero de reserva
+// (si el numero no existe en el SO, se enlaza por apto y fechas). cubierto = min(devengado, facturado); por facturar = devengado - cubierto.
+window._kbAlojFacPend = async function(ini, fin){
+  var R=window._sbFromRaw, mes=String(ini).slice(0,7);
+  var D=function(s){ return new Date(String(s).slice(0,10)+'T00:00:00Z').getTime()/864e5; };
+  var ov=function(a,b){ return Math.max(0, Math.min(D(b), D(fin)+1) - Math.max(D(a), D(ini))); };
+  var res=[], o=0; while(true){ var q=await R('reservas').select('id,num_reserva,apto,nombre,checkin,checkout,tarifa,cancelada_at,estado_pago').eq('edificio','kubik').lte('checkin',fin).gte('checkout',ini).range(o,o+999); res=res.concat(q.data||[]); if(!q.data||q.data.length<1000) break; o+=1000; }
+  res=res.filter(function(r){ return !r.cancelada_at && r.estado_pago!=='CANCELADA'; });
+  var d0=new Date(ini+'T00:00:00Z'); d0.setUTCDate(d0.getUTCDate()-400);
+  var fg=[], og=0; while(true){ var q2=await R('facturas').select('fecha,numero,estado,lineas,cliente,apto,num_reserva,ref_factura').eq('edificio','kubik').gte('fecha',d0.toISOString().slice(0,10)).lte('fecha',fin).range(og,og+999); fg=fg.concat(q2.data||[]); if(!q2.data||q2.data.length<1000) break; og+=1000; }
+  if(window._facUnicas) fg=window._facUnicas(fg); var sk=window._facAnuladas?window._facAnuladas(fg):{};
+  var L=[]; fg.forEach(function(x){ if(/ANUL/i.test(x.estado||'')||sk[x.numero]) return; var nc=/NOTA/i.test(x.estado||'');
+    (Array.isArray(x.lineas)?x.lineas:[]).forEach(function(l){ if(!(/alojamiento|canon/i.test(String(l.concepto||''))||/alquiler\s+apto/i.test(String(l.desc||'')))) return;
+      var v=Number(l.valor)||0; if(nc&&v>0) v=-v; var a=window._kbRepartoMeses(l,x.fecha); var m=v*(a[mes]||0); if(Math.abs(m)<1) return;
+      L.push({n:x.numero, nr:window._nrNorm(x.num_reserva||''), apto:x.apto, cl:x.cliente||'', v:m}); }); });
+  var byNr={}, byApto={}; res.forEach(function(r){ byNr[window._nrNorm(r.num_reserva||'')]=r; (byApto[String(r.apto||'')]=byApto[String(r.apto||'')]||[]).push(r); });
+  var fac={}, docs={}, sinEnl=[];
+  L.forEach(function(x){ var r=x.nr?byNr[x.nr]:null; var por='';
+    if(!r && x.apto && byApto[String(x.apto)]){ var c=byApto[String(x.apto)].filter(function(rr){ return ov(rr.checkin,rr.checkout)>0; }); if(c.length===1){ r=c[0]; por=' (enlazada por apto y fechas)'; } }
+    if(r){ fac[r.id]=(fac[r.id]||0)+x.v; (docs[r.id]=docs[r.id]||[]).push(x.n+por+' $'+Math.round(x.v).toLocaleString('es-CO')); } else sinEnl.push(x); });
+  var out={devengado:0,cubierto:0,porFacturar:0,exceso:0,sinEnlazar:0,itemsPor:[],itemsExc:[]};
+  res.forEach(function(r){ var p=ov(r.checkin,r.checkout)*(Number(r.tarifa)||0); if(!(p>0)&&!(fac[r.id]>0)) return; var f=fac[r.id]||0; out.devengado+=p;
+    var cub=Math.min(p,Math.max(f,0)), por=Math.max(0,p-Math.max(f,0)), exc=Math.max(0,f-p); out.cubierto+=cub; out.porFacturar+=por; out.exceso+=exc;
+    var nom=(r.nombre||'Sin nombre')+' · Apto '+(r.apto||'—');
+    if(por>=1) out.itemsPor.push({desc:nom, sub:'Reserva '+(r.num_reserva||'—')+' · '+r.checkin.slice(5,10)+' a '+r.checkout.slice(5,10)+' · devengado $'+Math.round(p).toLocaleString('es-CO')+' · facturado en el mes $'+Math.round(Math.max(f,0)).toLocaleString('es-CO')+(docs[r.id]?(' · 🧾 '+docs[r.id].join(' / ')):' · 🧾 sin factura enlazada'), valor:por});
+    if(exc>=1) out.itemsExc.push({desc:nom, sub:'Reserva '+(r.num_reserva||'—')+' · facturado en el mes $'+Math.round(f).toLocaleString('es-CO')+' contra devengado en el SO $'+Math.round(p).toLocaleString('es-CO')+' · 🧾 '+(docs[r.id]||[]).join(' / '), valor:exc}); });
+  sinEnl.forEach(function(x){ out.sinEnlazar+=x.v; out.itemsExc.push({desc:(x.cl||'Sin nombre')+' · '+x.n, sub:'Factura con reserva '+(x.nr||'sin número')+' que no existe en el SO y no se pudo enlazar por apto y fechas', valor:x.v}); });
+  out.itemsPor.sort(function(a,b){ return b.valor-a.valor; }); out.itemsExc.sort(function(a,b){ return b.valor-a.valor; });
+  return out;
 };
 function _mesCerrado(mesIniISO){ return String(mesIniISO).slice(0,7) < TODAY.slice(0,7); }
 // Arma el bloque de "ventas de alojamiento del mes" con la regla aprobada por Santiago (14-sep-2026):
