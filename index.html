@@ -498,6 +498,9 @@ const APP_VERSION = '2026-12-22-aloj-facturado-vs-pendiente-8i8-v14';
 // ── Registro de Cambios estructurales del SO (lo más reciente arriba) ──
 // Cada cambio estructural se documenta aquí: fecha, versión, qué cambió y a quién afecta.
 const CHANGELOG = [
+  { fecha:'2026-12-23', version:'2026-12-23-calidad-categorias-11-16', titulo:'Calidad: se agregan las categorías 11 a 16 (faltaban en el desplegable)',
+    afecta:'Módulo Calidad, categoría del documento al subir',
+    detalle:'Sol. Santiago (reporte de Rodrigo Ramírez, 23-dic-2026): al crearse window._CAL_CATEGORIAS (18-sep-2026) la vista de la carpeta "01.SG 8i8" de SharePoint se cortó en la carpeta 10, así que las categorías 11.IT-Gestión Tecnología, 12.CO-Compras, 13.AD-Administrativo, 14.RH-Recursos humanos, 15.FN-Financiero y 16.CB-Contabilidad nunca se agregaron. Se agregan ahora, en el mismo orden que SharePoint, antes de "Otra / sin clasificar". No cambia documentos ya subidos.' },
   { fecha:'2026-12-22', version:'2026-12-22-aloj-facturado-vs-pendiente-8i8-v14', titulo:'Dashboard: Alojamiento separado en cubierto con factura y por facturar',
     afecta:'Dashboard, tabla Ventas del mes por categoria (Kubik, mes en curso). Solo muestra; no escribe ningun dato ni cambia el total.',
     detalle:'Sol. Santiago 22-dic. Debajo de Alojamiento aparecen dos renglones que suman exactamente el mismo valor: Ya cubierto con factura y Por facturar, calculados reserva por reserva (noches del mes por tarifa del SO contra lo facturado en NH para esa reserva en el mes). Si una factura trae un numero de reserva que no existe en el SO, se enlaza por apto y fechas. Lo facturado por encima de lo devengado en el SO, o sin reserva enlazada, es venta y va en su propio concepto Facturados por revisar, que suma al total, para conciliar con Contabilidad. Cada renglon es clicable y abre el detalle por reserva.' },
@@ -9181,6 +9184,12 @@ window._CAL_CATEGORIAS = [
   '08.SC-Servicio al cliente',
   '09.SE-Servicios Generales',
   '10.MT-Infraestructura y Mantenimiento',
+  '11.IT-Gestión Tecnología',
+  '12.CO-Compras',
+  '13.AD-Administrativo',
+  '14.RH-Recursos humanos',
+  '15.FN-Financiero',
+  '16.CB-Contabilidad',
   'Otra / sin clasificar'
 ];
 window.renderCalidad = async function(){
