@@ -494,10 +494,13 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // ── Auto-actualización: si hay versión nueva publicada, recarga sola ──
-const APP_VERSION = '2026-12-22-aloj-facturado-vs-pendiente-8i8-v14';
+const APP_VERSION = '2026-12-24-factura-varias-reservas-8i8-v15';
 // ── Registro de Cambios estructurales del SO (lo más reciente arriba) ──
 // Cada cambio estructural se documenta aquí: fecha, versión, qué cambió y a quién afecta.
 const CHANGELOG = [
+  { fecha:'2026-12-24', version:'2026-12-24-factura-varias-reservas-8i8-v15', titulo:'Facturados por revisar: una factura puede cubrir varias reservas',
+    afecta:'Dashboard, Alojamiento cubierto con factura y Facturados por revisar (Kubik, mes en curso). Solo muestra; no cambia el total de ventas.',
+    detalle:'Sol. Santiago 24-dic. Cada linea de una factura puede llevar su propia reserva (campo num_reserva de la linea) y, si varias filas de reservas comparten el mismo numero (un huesped en dos aptos), la linea se reparte segun lo devengado de cada una. Con las respuestas de administracion se repartieron las lineas de las facturas 506, 439, 542 y 484 y la 482 de Ogarrio quedo en noviembre. Facturados por revisar bajo de $18,96 M a $6,95 M.' },
   { fecha:'2026-12-23', version:'2026-12-23-calidad-categorias-11-16', titulo:'Calidad: se agregan las categorías 11 a 16 (faltaban en el desplegable)',
     afecta:'Módulo Calidad, categoría del documento al subir',
     detalle:'Sol. Santiago (reporte de Rodrigo Ramírez, 23-dic-2026): al crearse window._CAL_CATEGORIAS (18-sep-2026) la vista de la carpeta "01.SG 8i8" de SharePoint se cortó en la carpeta 10, así que las categorías 11.IT-Gestión Tecnología, 12.CO-Compras, 13.AD-Administrativo, 14.RH-Recursos humanos, 15.FN-Financiero y 16.CB-Contabilidad nunca se agregaron. Se agregan ahora, en el mismo orden que SharePoint, antes de "Otra / sin clasificar". No cambia documentos ya subidos.' },
@@ -19530,10 +19533,12 @@ window._kbAlojFacPend = async function(ini, fin){
   var L=[]; fg.forEach(function(x){ if(/ANUL/i.test(x.estado||'')||sk[x.numero]) return; var nc=/NOTA/i.test(x.estado||'');
     (Array.isArray(x.lineas)?x.lineas:[]).forEach(function(l){ if(!(/alojamiento|canon/i.test(String(l.concepto||''))||/alquiler\s+apto/i.test(String(l.desc||'')))) return;
       var v=Number(l.valor)||0; if(nc&&v>0) v=-v; var a=window._kbRepartoMeses(l,x.fecha); var m=v*(a[mes]||0); if(Math.abs(m)<1) return;
-      L.push({n:x.numero, nr:window._nrNorm(x.num_reserva||''), apto:x.apto, cl:x.cliente||'', v:m}); }); });
-  var byNr={}, byApto={}; res.forEach(function(r){ byNr[window._nrNorm(r.num_reserva||'')]=r; (byApto[String(r.apto||'')]=byApto[String(r.apto||'')]||[]).push(r); });
+      L.push({n:x.numero, nr:window._nrNorm(l.num_reserva||x.num_reserva||''), apto:x.apto, cl:x.cliente||'', v:m}); }); }); /* v15: cada linea de una factura puede llevar su propia reserva (l.num_reserva) */
+  var byNr={}, byApto={}; res.forEach(function(r){ var _k=window._nrNorm(r.num_reserva||''); (byNr[_k]=byNr[_k]||[]).push(r); (byApto[String(r.apto||'')]=byApto[String(r.apto||'')]||[]).push(r); });
   var fac={}, docs={}, sinEnl=[];
-  L.forEach(function(x){ var r=x.nr?byNr[x.nr]:null; var por='';
+  L.forEach(function(x){ var grp=x.nr?byNr[x.nr]:null; var r=null; var por='';
+    if(grp&&grp.length>1){ /* v15: varias filas de reservas con el mismo numero (ej. un huesped en dos aptos): la linea se reparte segun lo devengado de cada una */ var ws=grp.map(function(rr){ return ov(rr.checkin,rr.checkout)*(Number(rr.tarifa)||0); }), tw=ws.reduce(function(a,b){ return a+b; },0); grp.forEach(function(rr,i){ var part=tw>0?x.v*ws[i]/tw:x.v/grp.length; fac[rr.id]=(fac[rr.id]||0)+part; (docs[rr.id]=docs[rr.id]||[]).push(x.n+' (repartida entre '+grp.length+' aptos) $'+Math.round(part).toLocaleString('es-CO')); }); return; }
+    if(grp&&grp.length===1) r=grp[0];
     if(!r && x.apto && byApto[String(x.apto)]){ var c=byApto[String(x.apto)].filter(function(rr){ return ov(rr.checkin,rr.checkout)>0; }); if(c.length===1){ r=c[0]; por=' (enlazada por apto y fechas)'; } }
     if(r){ fac[r.id]=(fac[r.id]||0)+x.v; (docs[r.id]=docs[r.id]||[]).push(x.n+por+' $'+Math.round(x.v).toLocaleString('es-CO')); } else sinEnl.push(x); });
   var out={devengado:0,cubierto:0,porFacturar:0,exceso:0,sinEnlazar:0,itemsPor:[],itemsExc:[]};
