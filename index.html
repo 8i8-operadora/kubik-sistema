@@ -494,10 +494,13 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // ── Auto-actualización: si hay versión nueva publicada, recarga sola ──
-const APP_VERSION = '2026-12-24-factura-varias-reservas-8i8-v15';
+const APP_VERSION = '2026-12-26-mes-siguiente-8i8-v16';
 // ── Registro de Cambios estructurales del SO (lo más reciente arriba) ──
 // Cada cambio estructural se documenta aquí: fecha, versión, qué cambió y a quién afecta.
 const CHANGELOG = [
+  { fecha:'2026-12-26', version:'2026-12-26-mes-siguiente-8i8-v16', titulo:'Dashboard: ventas del mes siguiente siempre visibles',
+    afecta:'Dashboard, Kubik',
+    detalle:'Sol. Santiago 26-dic. Debajo de Ventas del mes por categoria aparece el mes siguiente con alojamiento ya reservado, eventos y Atelier, y eventos ya facturados por adelantado (ej. Gomezlee 12 y 13 de enero, F8I8 561). No cambia el total del mes en curso.' },
   { fecha:'2026-12-24', version:'2026-12-24-factura-varias-reservas-8i8-v15', titulo:'Facturados por revisar: una factura puede cubrir varias reservas',
     afecta:'Dashboard, Alojamiento cubierto con factura y Facturados por revisar (Kubik, mes en curso). Solo muestra; no cambia el total de ventas.',
     detalle:'Sol. Santiago 24-dic. Cada linea de una factura puede llevar su propia reserva (campo num_reserva de la linea) y, si varias filas de reservas comparten el mismo numero (un huesped en dos aptos), la linea se reparte segun lo devengado de cada una. Con las respuestas de administracion se repartieron las lineas de las facturas 506, 439, 542 y 484 y la 482 de Ogarrio quedo en noviembre. Facturados por revisar bajo de $18,96 M a $6,95 M.' },
@@ -4704,6 +4707,7 @@ async function renderDashboard() {
   let _afp=null; if(EDIFICIO_ACTIVO==='kubik' && monthStart.slice(0,7)===TODAY.slice(0,7)){ try{ _afp=await window._kbAlojFacPend(monthStart, monthEnd); }catch(_eAFP){ _afp=null; } }
   const vPorRev = _afp ? Math.round((_afp.exceso||0)+(_afp.sinEnlazar||0)) : 0; // v14: facturado de alojamiento por revisar (es venta: lo facturado manda)
   const vTotalCat = vAlojamiento + vSalas + vEvAlim + vAtelier + vConsumos + vOtros + vBag + vPorRev;
+  let _msHtml=''; if(EDIFICIO_ACTIVO==='kubik' && window._kbMesSigBox){ try{ _msHtml=await window._kbMesSigBox(); }catch(_eMS){ _msHtml=''; } }
 
   // v131 (Sol. Santiago): en el detalle de Alojamiento, mostrar el # de factura de cada reserva.
   // Reserva (rack.reserva_id) → reservas.num_reserva → facturas.num_reserva (notas crédito incluidas).
@@ -4982,6 +4986,8 @@ async function renderDashboard() {
       </div>
       <div style="font-size:11px;color:var(--gris-t);margin-top:8px">El KPI "Ventas totales del mes" de arriba corresponde solo a <strong>Alojamiento</strong>. Esta tabla consolida todos los flujos del edificio.</div>
     </div>
+
+    ${_msHtml}
 
     <!-- SEGUNDA FILA -->
     <div class="grid-2">
@@ -21814,6 +21820,33 @@ window._pptoAlojSO=async function(Y,M){
     });
     return {total:total, noches:noches, n:n, importado:new Date().toISOString(), live:true};
   }catch(e){ return null; }
+};
+window._kbMesSigBox=async function(){
+  /* v16 (Sol. Santiago 26-dic): el mes siguiente siempre visible con todas las lineas de venta. */
+  try{
+    var now=new Date(); var d=new Date(now.getFullYear(),now.getMonth()+1,1); var Y=d.getFullYear(), M=d.getMonth()+1; var mm=String(M).padStart(2,'0');
+    var ini=Y+'-'+mm+'-01'; var fin=Y+'-'+mm+'-'+String(new Date(Y,M,0).getDate()).padStart(2,'0');
+    var NM=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']; var NMc=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    var aloj=0, noches=0, nres=0; try{ var pp=await window._pptoAlojSO(Y,M); if(pp){ aloj=Math.round(pp.total||0); noches=pp.noches||0; nres=pp.n||0; } }catch(_e1){}
+    var ev=0, evN=0; try{ var e=await window._kbEventosMes(ini,fin); ev=Math.round((e&&e.tot)||0); evN=((e&&e.items)||[]).length; }catch(_e2){}
+    var ant=0, antN=0, antL=[];
+    try{
+      var desde=new Date(now.getTime()-75*864e5).toISOString().slice(0,10);
+      var r=await window._sbFromRaw('facturas').select('numero,cliente,estado,fecha,lineas,ref_factura').gte('fecha',desde).lt('fecha',ini).range(0,999);
+      var rows=r.data||[]; var sk=window._facAnuladas?window._facAnuladas(rows):{};
+      rows.forEach(function(f){ if(/ANULADA/i.test(f.estado||'')||sk[f.numero]) return;
+        (f.lineas||[]).forEach(function(l){ if(!/sala|evento/i.test(String(l.concepto||''))) return; var t=String(l.desc||'').toLowerCase(); if(t.indexOf(NM[M-1])<0) return; if(/\b20\d\d\b/.test(t) && t.indexOf(String(Y))<0) return; var v=Number(l.valor)||0; if(v<=0) return; ant+=v; antN++; antL.push(f.numero+' '+String(f.cliente||'').slice(0,18)+' $'+fmtNum(Math.round(v))); }); });
+    }catch(_e3){}
+    ant=Math.round(ant); var tot=aloj+ev+ant;
+    var row=function(a,b,c){ return '<tr><td style="padding:8px 10px;border-bottom:1px solid #F0EDEA">'+a+(c?'<div style="font-size:11px;color:#6B7280">'+c+'</div>':'')+'</td><td style="padding:8px 10px;text-align:right;border-bottom:1px solid #F0EDEA;font-weight:600">$'+fmtNum(b)+'</td></tr>'; };
+    return '<div class="card" style="margin-bottom:22px"><div class="card-header"><div class="card-title">📅 Ventas de '+NMc[M-1]+' '+Y+' (mes siguiente) <span style="font-weight:400;color:var(--gris-t);font-size:12px">· neto, sin impuestos, lo ya reservado y facturado hasta hoy</span></div></div>'
+      +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tbody>'
+      +row('🛏️ Alojamiento (reservas ya cargadas)', aloj, nres+' reservas · '+noches+' noches · tarifa del SO por noche dentro del mes')
+      +row('🎨 Eventos y Atelier del mes (facturados o en agenda)', ev, evN+' eventos')
+      +row('🧾 Eventos de '+NM[M-1]+' ya facturados por adelantado', ant, antN?antL.join(' · '):'ninguno')
+      +'</tbody><tfoot><tr><td style="padding:10px;font-weight:800;border-top:2px solid #1a1a1a">TOTAL '+NMc[M-1].toUpperCase()+' A HOY</td><td style="padding:10px;text-align:right;font-weight:800;font-size:15px;color:#1F7A3D;border-top:2px solid #1a1a1a">$'+fmtNum(tot)+'</td></tr></tfoot></table></div>'
+      +'<div style="font-size:11px;color:var(--gris-t);margin-top:8px">Es lo vendido hasta hoy para ese mes; sube a medida que se cargan reservas. Consumos, Bagatelle y otros cargos se suman cuando ocurren.</div></div>';
+  }catch(e){ return ''; }
 };
 window._pptoMesBox=function(Y,M,ku,otras){
   try{
